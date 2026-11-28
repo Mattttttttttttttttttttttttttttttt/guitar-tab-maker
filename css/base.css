@@ -46,6 +46,7 @@ body {
 
 :focus:not(:focus-visible) { outline: none; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+[data-quiet-focus]:focus-visible { outline: none; }
 
 button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
 a { color: inherit; }

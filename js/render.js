@@ -211,9 +211,14 @@ export function mountTab(container, tab) {
     root.replaceChildren(renderHead(tab), ...rows.map((row, i) => renderSystem(row, i === rows.length - 1)));
   }
 
-  new ResizeObserver(() => {
+  const observer = new ResizeObserver(() => {
     if (rowsFor().map(r => r.length).join() !== drawnKey) draw();
-  }).observe(root);
+  });
+  observer.observe(root);
   draw();
   document.fonts?.ready.then(draw);
+  return () => {
+    observer.disconnect();
+    root.remove();
+  };
 }

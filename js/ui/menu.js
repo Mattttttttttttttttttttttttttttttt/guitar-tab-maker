@@ -1,3 +1,4 @@
+import { restoreFocus } from './focus.js';
 import { h } from './dom.js';
 
 let current = null;
@@ -60,7 +61,7 @@ export function showMenu({ x, y, items, label = 'Actions' }) {
     window.removeEventListener('resize', close);
     window.removeEventListener('scroll', close, true);
     menu.remove();
-    if (opener && opener.isConnected) opener.focus({ preventScroll: true });
+    restoreFocus(opener);
   }
   current = close;
   return close;

@@ -1,4 +1,5 @@
 import { h, icon } from './dom.js';
+import { restoreFocus } from './focus.js';
 
 const stack = [];
 const FADE_MS = 250;
@@ -21,10 +22,10 @@ function unlockScroll() {
   root.style.removeProperty('--sbw');
 }
 
-export function openModal({ content, label }) {
+export function openModal({ content, label, onClose, small = false }) {
   const opener = document.activeElement;
   const closeBtn = h('button', { class: 'modal-close', type: 'button', 'aria-label': 'Close' }, icon('close'));
-  const dialog = h('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': label }, closeBtn, content);
+  const dialog = h('div', { class: small ? 'modal small' : 'modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': label }, closeBtn, content);
   const backdrop = h('div', { class: 'modal-backdrop' }, dialog);
 
   const background = [...document.body.children].filter(el => !el.inert);
@@ -38,11 +39,14 @@ export function openModal({ content, label }) {
   function close() {
     if (closed) return;
     closed = true;
+    onClose?.();
     stack.splice(stack.indexOf(close), 1);
     backdrop.inert = true;
     backdrop.classList.remove('open');
     background.forEach(el => { el.inert = false; });
-    if (opener && opener.isConnected) opener.focus({ preventScroll: true });
+    const key = opener?.dataset?.focusKey;
+    const target = opener?.isConnected ? opener : key && document.querySelector(`[data-focus-key="${key}"]`);
+    restoreFocus(target);
     setTimeout(() => {
       backdrop.remove();
       if (!stack.length) unlockScroll();

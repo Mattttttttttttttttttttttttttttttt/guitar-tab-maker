@@ -1,5 +1,5 @@
 export const STRINGS = [1, 2, 3, 4, 5, 6];
-export const PART_KINDS = ['intro', 'verse', 'pre-chorus', 'chorus', 'bridge', 'interlude', 'outro'];
+export const PART_KINDS = ['intro', 'verse', 'pre-chorus', 'chorus', 'bridge', 'interlude', 'outro', 'other'];
 export const DEFAULT_TUNING = ['E', 'B', 'G', 'D', 'A', 'E'];
 
 const EPS = 1e-9;
@@ -210,6 +210,7 @@ export function resolvePart(tab, part) {
   }
 
   for (const note of part.notes) {
+    if (note.rest) continue;
     const event = chordAt(part, note.at);
     const chord = event && chords.get(event.chord);
     const string = note.string === 'R' ? chord?.root : note.string;
@@ -254,14 +255,17 @@ function coveredBeats(spans, start, end) {
 
 function warnBarCoverage(tab, part, notes, warn) {
   const perBar = beatsPerBar(part.timeSignature || tab.timeSignature);
+  const rests = part.notes.filter(n => n.rest);
   const layers = [
-    ['guitar part', notes.map(n => [n.at, n.at + n.dur])],
+    ['guitar part', [...notes, ...rests].map(n => [n.at, n.at + n.dur])],
     ['melody', (part.melody ?? []).map(m => [m.at, m.at + m.dur])],
   ];
   for (const [name, spans] of layers) {
     if (!spans.length) continue;
-    for (let bar = 0; bar < part.bars; bar++) {
-      const filled = coveredBeats(spans, bar * perBar, (bar + 1) * perBar);
+    const filledBeats = Array.from({ length: part.bars }, (_, bar) => coveredBeats(spans, bar * perBar, (bar + 1) * perBar));
+    const lastUsed = filledBeats.findLastIndex(filled => filled > EPS);
+    for (let bar = 0; bar <= lastUsed; bar++) {
+      const filled = filledBeats[bar];
       if (filled < perBar - EPS) {
         warn(`${partLabel(part)}, bar ${bar + 1}: the ${name} fills ${filled} of ${perBar} beats.`, bar * perBar);
       }
