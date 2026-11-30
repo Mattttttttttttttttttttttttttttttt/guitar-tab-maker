@@ -5,14 +5,14 @@ import { confirmModal, field, iconButton, input, notice, select } from '../ui/fo
 import { openModal } from '../ui/modal.js';
 import { mountTab } from '../render.js';
 import {
-  DEFAULT_TUNING, PART_KINDS, clone, emptyTab, findUsages, isValidCapo, uid, validateTab,
+  DEFAULT_TUNING, PART_KINDS, clone, compareChords, compareNames, emptyTab, findUsages, isValidCapo, uid, validateTab,
 } from '../model.js';
 import {
   deleteTab, downloadTab, duplicateTab, getLibrary, isLocalId, loadTab, readTabFile, saveLibrary, saveTab,
 } from '../store.js';
 import { createStore } from '../editor/state.js';
 import { mountLibraryPanels } from '../editor/panels.js';
-import { buildPartCard, focusPart, jumpTo, partScroller, setBadge } from '../editor/grid.js';
+import { buildPartCard, focusPart, jumpTo, partScroller, setBadge } from '../editor/part-card.js';
 import { newPart } from '../editor/ops.js';
 
 const ROOT = new URL('../../', import.meta.url);
@@ -56,12 +56,14 @@ async function start() {
     part.id ??= uid('part');
     for (const key of ['chords', 'notes', 'techniques', 'melody', 'lyrics']) part[key] ??= [];
   }
+  tab.chords.sort(compareChords);
+  tab.basics.sort(compareNames);
   mount(tab);
 }
 
 function mount(tab) {
   const store = createStore(tab);
-  const ctx = { store, collapsed: new Set() };
+  const ctx = { store, collapsed: new Set(), libraryChords: () => getLibrary().chords };
 
   /* ── Top bar ── */
 
@@ -170,7 +172,8 @@ function mount(tab) {
     change: fn => store.commit(fn),
     usages: (kind, itemId) => findUsages(store.tab, kind, itemId),
     itemActions: (kind, item) => [toLibraryButton(kind, item)],
-    sectionActions: kind => [fromLibraryButton(kind)],
+    extraChords: () => getLibrary().chords,
+    sectionActions: kind => (kind === 'chord' ? [] : [fromLibraryButton(kind)]),
   });
 
   function inLibrary(kind, item) {
@@ -239,6 +242,8 @@ function mount(tab) {
                   }
                   tab[key].push(item);
                 }
+                tab.chords.sort(compareChords);
+                tab.basics.sort(compareNames);
               });
             },
           }, 'Add'))),

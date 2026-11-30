@@ -22,10 +22,10 @@ function unlockScroll() {
   root.style.removeProperty('--sbw');
 }
 
-export function openModal({ content, label, onClose, small = false }) {
+export function openModal({ content, label, onClose, size }) {
   const opener = document.activeElement;
   const closeBtn = h('button', { class: 'modal-close', type: 'button', 'aria-label': 'Close' }, icon('close'));
-  const dialog = h('div', { class: small ? 'modal small' : 'modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': label }, closeBtn, content);
+  const dialog = h('div', { class: size ? `modal ${size}` : 'modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': label }, closeBtn, content);
   const backdrop = h('div', { class: 'modal-backdrop' }, dialog);
 
   const background = [...document.body.children].filter(el => !el.inert);

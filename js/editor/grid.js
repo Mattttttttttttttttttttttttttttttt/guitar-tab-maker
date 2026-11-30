@@ -1,295 +1,237 @@
 import { h } from '../ui/dom.js';
 import { showMenu } from '../ui/menu.js';
-import { confirmModal, iconButton } from '../ui/forms.js';
-import {
-  PART_KINDS, STRINGS, beatsPerBar, chordAt, partLabel, partLength, resolvePart,
-} from '../model.js';
-import * as ops from './ops.js';
-import { showToolHelp } from './help.js';
-import {
-  applyProgression, chordEventDialog, duplicatePartDialog, progressionApplyDialog,
-} from './part-dialogs.js';
+import { snap, STEP } from './ops.js';
 
-const STEP = ops.STEP;
-const STEP_PX = 22;
-const LABEL_PX = 64;
-const GUTTER_PX = 4;
-const ORIGIN_PX = LABEL_PX + GUTTER_PX;
-const MAX_FRET = 24;
-const MAX_BARS = 64;
-const FRET_WINDOW_MS = 800;
+export const STEP_PX = 22;
+export const LABEL_PX = 64;
+export const GUTTER_PX = 4;
+export const ITEM_INSET_PX = 3;
+const RULER_PX = 20;
+const DRAG_PX = 4;
+const EDGE_PX = 28;
+const SCROLL_PX = 24;
+const EPS = 1e-9;
 
-const STRING_KEYS = { o: 1, i: 2, j: 3, n: 4, b: 5 };
-const LANES = ['chord', ...STRINGS.map(s => `s${s}`), 'melody', 'lyrics'];
-const TOOLS = [
-  { id: 'chords', label: 'Chords' },
-  { id: 'guitar', label: 'Guitar' },
-  { id: 'melody', label: 'Melody' },
-  { id: 'lyrics', label: 'Lyrics' },
-];
-const TECHNIQUES = [
-  { type: 'hammer', label: 'Hammer-on', mark: 'H', needsPrevious: true },
-  { type: 'pull', label: 'Pull-off', mark: 'P', needsPrevious: true },
-  { type: 'slide', label: 'Slide', mark: 'S', needsPrevious: true },
-  { type: 'bend', label: 'Bend', mark: '↑' },
-  { type: 'vibrato', label: 'Vibrato', mark: '~' },
-  { type: 'tie', label: 'Tie', mark: '⌒', needsPrevious: true },
-];
-const MARKS = Object.fromEntries(TECHNIQUES.map(t => [t.type, t.mark]));
+export const prefs = { dur: 0.5, soft: false };
 
-const cursors = new Map();
-const registry = new Map();
-const prefs = { dur: 0.5 };
-const held = new Set();
-let batch = new Set();
-let batchWide = false;
-let fretBuffer = { at: -1, string: 0, text: '', time: 0 };
-
-function cursorFor(partId) {
-  if (!cursors.has(partId)) cursors.set(partId, { at: 0, tool: 'guitar', string: 1, octave: 0, acc: 0 });
-  return cursors.get(partId);
-}
-
-export function jumpTo(partId, at) {
-  const cursor = cursorFor(partId);
-  cursor.at = at;
-  registry.get(partId)?.refresh();
-}
-
-export function setBadge(partId, count) {
-  registry.get(partId)?.badge(count);
-}
+export const keyOf = e => (e.key.length === 1 ? e.key.toLowerCase() : e.key);
+export const digitOf = e => e.code.match(/^(?:Digit|Numpad)(\d)$/)?.[1];
+export const printable = e => e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey;
 
 const durLabel = dur => (dur === 1 ? '1' : dur === 0.5 ? '½' : '¼');
-const px = beats => beats * 4 * STEP_PX;
-const ITEM_INSET_PX = 3;
-const itemSpan = (at, dur, min = 4) => `left:${px(at) + ITEM_INSET_PX}px;width:${Math.max(px(dur) - ITEM_INSET_PX * 2, min)}px`;
-const laneKind = lane => (lane.startsWith('s') ? 'guitar' : lane === 'chord' ? 'chords' : lane);
+const held = new Set();
+let batch = new Map();
+let batchWide = false;
 
-export function buildPartCard(ctx, partId) {
-  const { store } = ctx;
-  const cursor = cursorFor(partId);
-  const part = () => store.tab.parts.find(p => p.id === partId);
-  const perBar = () => beatsPerBar(part().timeSignature || store.tab.timeSignature);
-  const length = () => partLength(store.tab, part());
+const refId = (slot, at) => `${slot}@${at}`;
+const overlaps = (a, b) => a.at < b.at + b.dur - EPS && b.at < a.at + a.dur - EPS && a.rows.some(row => b.rows.includes(row));
+
+/* Marks an element as the item a selection refers to */
+export const tag = (el, slot, at) => {
+  el.dataset.ref = refId(slot, at);
+  return el;
+};
+
+let clipboard = null;  /* [{ layer, slot, rows, rel, dur, data }] */
+
+/*
+ * A time grid made of rows. The rows come from layers; a layer is
+ *   id, label          the tool it appears as
+ *   rows()             [{ key, label }] label is text or an element
+ *   render()           puts its items into api.lane(key)
+ *   snap?(row, at)     start of the item under the cursor
+ *   noteToken?(key)    what a held note key means; undefined ignores the key
+ *   commit?(tokens, at, dur)
+ *   key?(e, key)       its own keys
+ *   menu?(row, at)     context-menu items
+ *   dblclick?(row, at)
+ *   shiftVertical?(delta)
+ *   status?()          text beside the toolbar
+ *   strums?: true      the layer has strums, so the soft/harsh switch shows
+ *   items()            [{ slot, at, dur, rows }] everything that can be selected
+ *   move(items, delta, layerIds) the edit that moves those items; layerIds are the layers moving together
+ *   remove(items)      the edit that deletes those items
+ *   copy(item)         a copy of the item's data
+ *   paste(entries, replaced) the edit that writes copied entries, removing the items they replace
+ *   fit?()             [{ at, to, width }] widths the columns between at and to must reach
+ *
+ * config: { id, cursor, ariaLabel, length(), perBar(), marks(), edit(mutate, options),
+ *           layers(api), labelPx?, help?(layerId), extras?: [elements],
+ *           sync?() refreshes whatever replaced this grid after an edit }
+ */
+export function createGrid(config) {
+  const { cursor, length, perBar, labelPx = LABEL_PX } = config;
+  const originPx = labelPx + GUTTER_PX;
+  cursor.last ??= {};
+  cursor.layers ??= {};
+
+  const laneEls = {};
   const lastAt = () => length() - STEP;
-  const clampAt = at => Math.max(0, Math.min(ops.snap(at), lastAt()));
-  const clampDur = dur => Math.max(STEP, Math.min(dur, length() - cursor.at));
+  const clampAt = at => Math.max(0, Math.min(snap(at), lastAt()));
 
-  const edit = (mutate, options = {}) =>
-    store.commit(tab => mutate(tab.parts.find(p => p.id === partId), tab), { part: partId, ...options });
+  /* Columns are a step wide unless a layer needs more room */
+  let offsets = [0];
 
-  /* ── Header ── */
+  function fitColumns() {
+    const steps = Math.max(1, Math.round(length() / STEP));
+    const widths = Array(steps).fill(STEP_PX);
+    for (const layer of layers) {
+      for (const need of layer.fit?.() ?? []) {
+        const from = Math.round(need.at / STEP);
+        const to = Math.min(steps, Math.round(need.to / STEP));
+        if (from >= steps || to <= from) continue;
+        const have = widths.slice(from, to).reduce((sum, w) => sum + w, 0);
+        if (have < need.width) widths[from] += need.width - have;
+      }
+    }
+    offsets = widths.reduce((acc, w) => [...acc, acc.at(-1) + w], [0]);
+  }
 
-  const key = name => `${partId}:${name}`;
+  const x = at => {
+    const column = Math.max(0, at) / STEP;
+    const i = Math.min(Math.floor(column + EPS), offsets.length - 1);
+    const next = offsets[i + 1] ?? offsets[i];
+    return offsets[i] + (column - i) * (next - offsets[i]);
+  };
 
-  const kind = h('select', { class: 'input input-small', 'aria-label': 'Part type', 'data-focus-key': key('kind') },
-    PART_KINDS.map(k => h('option', { value: k, selected: k === part().kind }, k)));
-  const number = h('input', {
-    class: 'input input-small input-number', type: 'number', min: 1, placeholder: '#',
-    value: part().number ?? '', 'aria-label': 'Part number',
-  });
-  const bars = h('input', {
-    class: 'input input-small input-number', type: 'number', min: 1, max: MAX_BARS,
-    value: part().bars, 'aria-label': 'Bars', 'data-focus-key': key('bars'),
-  });
-  const signature = h('input', {
-    class: 'input input-small input-signature', type: 'text',
-    placeholder: store.tab.timeSignature.join('/'),
-    value: part().timeSignature ? part().timeSignature.join('/') : '', 'aria-label': 'Time signature', 'data-focus-key': key('time'),
-  });
-  const badge = h('span', { class: 'badge', hidden: true });
-  const title = h('span', { class: 'pe-title' }, partLabel(part()));
+  const columnAt = pixels => {
+    let i = 0;
+    while (i < offsets.length - 2 && offsets[i + 1] <= pixels) i++;
+    return i;
+  };
 
-  kind.addEventListener('change', () => edit(p => { p.kind = kind.value; }));
-  number.addEventListener('input', () => {
-    edit(p => { p.number = number.value ? Math.max(1, Number(number.value)) : null; }, { key: `number-${partId}`, quiet: true });
-    title.textContent = partLabel(part());
-  });
-  bars.addEventListener('change', () => {
-    const value = Math.max(1, Math.min(MAX_BARS, Math.round(Number(bars.value)) || 1));
-    edit((p, tab) => ops.setBars(tab, p, value));
-  });
-  signature.addEventListener('change', () => {
-    const match = signature.value.trim().match(/^(\d{1,2})\s*\/\s*(\d{1,2})$/);
-    edit((p, tab) => {
-      if (match && [2, 4, 8, 16].includes(Number(match[2]))) p.timeSignature = [Number(match[1]), Number(match[2])];
-      else delete p.timeSignature;
-      ops.setBars(tab, p, p.bars);
-    });
-  });
+  const beatAt = pixels => {
+    if (pixels <= 0) return 0;
+    const i = columnAt(pixels);
+    const width = (offsets[i + 1] ?? offsets[i]) - offsets[i];
+    return (i + (width ? Math.min(1, (pixels - offsets[i]) / width) : 0)) * STEP;
+  };
 
-  const move = delta => store.commit(tab => {
-    const i = tab.parts.findIndex(p => p.id === partId);
-    const j = i + delta;
-    if (j < 0 || j >= tab.parts.length) return;
-    [tab.parts[i], tab.parts[j]] = [tab.parts[j], tab.parts[i]];
-  });
+  const span = (at, dur, min = 4) => `left:${x(at) + ITEM_INSET_PX}px;width:${Math.max(x(at + dur) - x(at) - ITEM_INSET_PX * 2, min)}px`;
 
-  const small = (label, onclick, props = {}) => h('button', { class: 'btn btn-small', type: 'button', onclick, ...props }, label);
-  const index = store.tab.parts.findIndex(p => p.id === partId);
+  const edit = (mutate, options) => {
+    cursor.selection = null;
+    return config.edit(mutate, options);
+  };
 
-  const body = h('div', { class: 'pe-body' });
-  const collapsed = ctx.collapsed.has(partId);
-  body.hidden = collapsed;
-  const toggle = small(collapsed ? 'Show' : 'Hide', () => {
-    body.hidden = !body.hidden;
-    toggle.textContent = body.hidden ? 'Show' : 'Hide';
-    if (body.hidden) ctx.collapsed.add(partId);
-    else ctx.collapsed.delete(partId);
-  }, { 'data-focus-key': key('toggle') });
+  const api = {
+    cursor,
+    edit,
+    length,
+    perBar,
+    x,
+    span,
+    left: at => x(at) + ITEM_INSET_PX,
+    noteEl: (note, text, extra = '', mark = '') => h('div', {
+      class: `pe-item pe-note ${extra}`,
+      style: span(note.at, note.dur, 16),
+    }, text, mark && h('span', { class: 'pe-mark' }, mark)),
+    strumEl: (at, dur, dir, rows, soft) => h('div', {
+      class: `pe-item pe-strum ${dir}${soft ? ' soft' : ''}`,
+      style: `${span(at, dur, 16)};--rows:${rows}`,
+    }, dir === 'down' ? '↓' : '↑'),
+    lane: key => laneEls[key],
+    clampDur: dur => Math.max(STEP, Math.min(dur, length() - cursor.at)),
+    dur: () => prefs.dur,
+    state: (layerId, initial) => (cursor.layers[layerId] ??= initial),
+    focus: () => grid.focus({ preventScroll: true }),
+    refresh: () => refresh(),
+    advance: by => { cursor.at = clampAt(cursor.at + by); refresh(); config.sync?.(); },
+    moveTo: at => { cursor.at = clampAt(at); refresh(); config.sync?.(); },
+  };
+  const layers = config.layers(api);
+  const rowKeys = () => layers.flatMap(layer => layer.rows().map(row => row.key));
+  const layerOf = key => layers.find(layer => layer.rows().some(row => row.key === key));
+  const current = () => layerOf(cursor.row) ?? layers[0];
 
-  const head = h('div', { class: 'pe-head' },
-    title, kind, number,
-    h('label', { class: 'pe-field' }, h('span', {}, 'Bars'), bars),
-    h('label', { class: 'pe-field' }, h('span', {}, 'Time'), signature),
-    badge,
-    h('span', { class: 'spacer' }),
-    iconButton('up', 'Move earlier', () => move(-1), key('up'), index === 0),
-    iconButton('down', 'Move later', () => move(1), key('down'), index === store.tab.parts.length - 1),
-    small('Duplicate to', () => duplicatePartDialog({
-      tab: store.tab,
-      part: part(),
-      onApply: (copy, at) => store.commit(tab => { tab.parts.splice(at, 0, copy); }),
-    }), { 'data-focus-key': key('duplicate') }),
-    small('Delete', () => confirmModal({
-      title: `Delete ${partLabel(part())}?`,
-      onConfirm: () => store.commit(tab => { tab.parts = tab.parts.filter(p => p.id !== partId); }),
-    }), { 'data-focus-key': key('delete') }),
-    toggle);
+  /* ── Elements ── */
 
-  /* ── Toolbar ── */
-
-  const toolButtons = TOOLS.map(tool => h('button', {
-    class: 'tool', type: 'button', tabindex: -1, dataset: { tool: tool.id },
-    onclick: () => { cursor.tool = tool.id; refresh(); grid.focus({ preventScroll: true }); },
-  }, tool.label));
+  const toolButtons = layers.length > 1 ? layers.map(layer => h('button', {
+    class: 'tool', type: 'button', tabindex: -1, dataset: { tool: layer.id },
+    onclick: () => { selectLayer(layer); api.focus(); },
+  }, layer.label)) : [];
   const stepButton = h('button', {
-    class: 'btn btn-small', type: 'button', title: 'Default note length (F)', 'data-focus-key': key('step'),
-    onclick: () => { toggleDur(); grid.focus({ preventScroll: true }); },
+    class: 'btn btn-small', type: 'button', title: 'Default note length (F)', 'data-focus-key': `${config.id}:step`,
+    onclick: () => { toggleDur(); api.focus(); },
   });
   const helpButton = h('button', {
-    class: 'btn btn-small btn-icon', type: 'button', 'aria-label': 'How this tool works', title: 'How this tool works',
-    'data-focus-key': key('help'), onclick: () => showToolHelp(cursor.tool),
+    class: 'btn btn-small btn-icon', type: 'button', 'aria-label': 'How this works', title: 'How this works',
+    'data-focus-key': `${config.id}:help`, onclick: () => config.help(current().id),
   }, '?');
-  const melodyStatus = h('span', { class: 'pe-status' });
+  const strumButton = h('button', {
+    class: 'btn btn-small', type: 'button', title: 'Soft or harsh strum (S)', 'data-focus-key': `${config.id}:strum`,
+    onclick: () => { toggleStrum(); api.focus(); },
+  });
+  const status = h('span', { class: 'pe-status' });
   const toolbar = h('div', { class: 'pe-toolbar' },
-    h('div', { class: 'tools', role: 'group', 'aria-label': 'Input tool' }, toolButtons),
-    stepButton, helpButton, melodyStatus,
+    toolButtons.length > 0 && h('div', { class: 'tools', role: 'group', 'aria-label': 'Input tool' }, toolButtons),
+    stepButton, strumButton, helpButton, status,
     h('span', { class: 'spacer' }),
-    small('Chord here', () => openChord(), { 'data-focus-key': key('chord') }),
-    small('Progression', () => openProgression(), { 'data-focus-key': key('progression') }));
-
-  /* ── Grid ── */
+    config.extras);
 
   const cursorEl = h('div', { class: 'pe-cursor' });
+  const marquee = h('div', { class: 'pe-marquee' });
   const grid = h('div', {
-    class: 'pe-grid', tabindex: 0, role: 'application', 'aria-label': `${partLabel(part())} editor`,
-    dataset: { part: partId }, 'data-focus-key': key('grid'),
+    class: 'pe-grid', tabindex: 0, role: 'application', 'aria-label': config.ariaLabel(),
+    dataset: { part: config.id }, 'data-focus-key': `${config.id}:grid`,
   });
   const scroller = h('div', { class: 'pe-scroll' }, grid);
-  const laneEls = {};
+
+  /* ── Build ── */
 
   function build() {
-    const tab = store.tab;
-    const p = part();
-    const total = px(length());
-    grid.style.setProperty('--lane-w', `${total}px`);
-    grid.style.setProperty('--bar-w', `${px(perBar())}px`);
-    grid.style.setProperty('--beat-w', `${px(1)}px`);
-    grid.style.setProperty('--label-w', `${LABEL_PX}px`);
+    fitColumns();
+    grid.style.setProperty('--lane-w', `${x(length())}px`);
+    grid.style.setProperty('--label-w', `${labelPx}px`);
     grid.style.setProperty('--gutter', `${GUTTER_PX}px`);
-
-    const { notes: resolved } = resolvePart(tab, p);
-    const techniques = new Map(p.techniques.map(t => [`${t.at}@${t.string}`, t.type]));
-    const rows = [];
+    grid.setAttribute('aria-label', config.ariaLabel());
 
     const ruler = h('div', { class: 'pe-row pe-ruler' }, h('div', { class: 'pe-label' }),
-      h('div', { class: 'pe-lane' },
-        Array.from({ length: p.bars }, (_, b) => h('span', {
-          class: 'pe-bar-number', style: `left:${px(b * perBar())}px`,
-        }, b + 1))));
-    rows.push(ruler);
-
-    for (const lane of LANES) {
-      const label = lane === 'chord' ? 'Chords'
-        : lane === 'melody' ? 'Melody'
-        : lane === 'lyrics' ? 'Lyrics'
-        : `${lane.slice(1)} ${tab.tuning[Number(lane.slice(1)) - 1] ?? ''}`;
-      const laneEl = h('div', { class: 'pe-lane', dataset: { lane } });
-      laneEls[lane] = laneEl;
-      rows.push(h('div', { class: `pe-row pe-${lane}`, dataset: { row: lane } }, h('div', { class: 'pe-label' }, label), laneEl));
-    }
-
-    for (const event of p.chords) {
-      const chord = tab.chords.find(c => c.id === event.chord);
-      const basic = event.basic && tab.basics.find(b => b.id === event.basic.id);
-      laneEls.chord.append(h('div', {
-        class: 'pe-item pe-chord-item', style: itemSpan(event.at, event.dur),
-      }, h('span', { class: 'pe-chord-name' }, chord?.name ?? '?'), basic && h('span', { class: 'pe-chord-basic' }, basic.name)));
-    }
-
-    for (const note of resolved.filter(n => n.generated)) {
-      laneEls[`s${note.string}`]?.append(noteEl(note, note.mute ? null : note.fret, 'generated', ''));
-    }
-    for (const note of p.notes) {
-      if (note.rest) {
-        for (const string of STRINGS) laneEls[`s${string}`].append(restEl(note));
-        continue;
+      h('div', { class: 'pe-lane' }, config.marks().map(mark => h('span', {
+        class: 'pe-bar-number', style: `left:${x(mark.at)}px`,
+      }, mark.text))));
+    const rows = [ruler];
+    for (const key of Object.keys(laneEls)) delete laneEls[key];
+    for (const layer of layers) {
+      for (const row of layer.rows()) {
+        laneEls[row.key] = h('div', { class: 'pe-lane', dataset: { lane: row.key } });
+        rows.push(h('div', { class: `pe-row pe-${row.key}`, dataset: { row: row.key } },
+          h('div', { class: 'pe-label' }, row.label), laneEls[row.key]));
       }
-      const string = ops.stringOf(tab, p, note);
-      if (!string) continue;
-      const event = chordAt(p, note.at);
-      const chord = tab.chords.find(c => c.id === event?.chord);
-      const fret = note.mute ? null : note.fret ?? chord?.frets[string - 1] ?? null;
-      const mark = MARKS[techniques.get(`${note.at}@${string}`)] ?? '';
-      laneEls[`s${string}`]?.append(noteEl(note, fret, note.mute ? 'mute' : '', mark));
     }
+    layers.forEach(layer => layer.render());
 
-    for (const m of p.melody) {
-      const text = `${m.acc ? (m.acc > 0 ? '♯' : '♭') : ''}${m.degree}${m.octave ? (m.octave > 0 ? '˙'.repeat(m.octave) : '.'.repeat(-m.octave)) : ''}`;
-      laneEls.melody.append(h('div', {
-        class: 'pe-item pe-melody-item', style: itemSpan(m.at, m.dur),
-      }, text, m.tie && h('span', { class: 'pe-mark' }, '⌒')));
+    const lines = [];
+    for (let beat = 0; beat < length() - EPS; beat++) {
+      lines.push(h('div', { class: `pe-vline${beat % perBar() === 0 ? ' bar' : ''}`, style: `left:${x(beat)}px` }));
     }
-    for (const lyric of p.lyrics) {
-      laneEls.lyrics.append(h('div', { class: 'pe-item pe-lyric-item', style: `left:${px(lyric.at) + ITEM_INSET_PX}px` }, lyric.text));
-    }
-
-    grid.replaceChildren(...rows, cursorEl);
+    grid.replaceChildren(...rows, h('div', { class: 'pe-lines', style: `left:${originPx}px;top:${RULER_PX}px;width:${x(length())}px` }, lines), cursorEl);
     refresh();
   }
 
-  function restEl(note) {
-    return h('div', { class: 'pe-item pe-rest', style: itemSpan(note.at, note.dur) });
-  }
-
-  function noteEl(note, fret, extra, mark) {
-    return h('div', {
-      class: `pe-item pe-note ${extra}`,
-      style: itemSpan(note.at, note.dur, 16),
-    }, note.mute ? '×' : fret ?? '', mark && h('span', { class: 'pe-mark' }, mark));
-  }
-
-  /* ── Cursor and chrome ── */
-
   function refresh() {
+    const keys = rowKeys();
+    if (!keys.includes(cursor.row)) cursor.row = keys.at(-1) ?? keys[0];
     cursor.at = clampAt(cursor.at);
-    const width = Math.max(px(Math.min(prefs.dur, length() - cursor.at)), STEP_PX);
-    cursorEl.style.left = `${ORIGIN_PX + px(cursor.at) - 1}px`;
+    const layer = current();
+    cursor.last[layer.id] = cursor.row;
+
+    const width = Math.max(x(cursor.at + Math.min(prefs.dur, length() - cursor.at)) - x(cursor.at), STEP_PX);
+    cursorEl.style.left = `${originPx + x(cursor.at) - 1}px`;
     cursorEl.style.width = `${width}px`;
 
-    const active = cursor.tool === 'guitar' ? `s${cursor.string}` : cursor.tool === 'chords' ? 'chord' : cursor.tool;
-    grid.querySelectorAll('.pe-row[data-row]').forEach(row => row.classList.toggle('active', row.dataset.row === active));
-    toolButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tool === cursor.tool)));
+    grid.querySelectorAll('.pe-row[data-row]').forEach(row => row.classList.toggle('active', row.dataset.row === cursor.row));
+    toolButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tool === layer.id)));
     stepButton.textContent = `Step ${durLabel(prefs.dur)}`;
+    strumButton.hidden = !layer.strums;
+    strumButton.textContent = `Strum ${prefs.soft ? 'soft' : 'harsh'}`;
+    status.textContent = layer.status?.() ?? '';
 
-    const octave = cursor.octave ? `${cursor.octave > 0 ? '+' : ''}${cursor.octave}` : '0';
-    melodyStatus.textContent = cursor.tool === 'melody' ? `Octave ${octave}${cursor.acc ? (cursor.acc > 0 ? ' ♯' : ' ♭') : ''}` : '';
+    paintSelection();
 
-    const left = ORIGIN_PX + px(cursor.at);
+    const left = originPx + x(cursor.at);
     const view = scroller.clientWidth;
-    if (left - LABEL_PX < scroller.scrollLeft) scroller.scrollLeft = Math.max(0, left - LABEL_PX - 24);
+    if (left - labelPx < scroller.scrollLeft) scroller.scrollLeft = Math.max(0, left - labelPx - 24);
     else if (left + width > scroller.scrollLeft + view) scroller.scrollLeft = left + width - view + 24;
   }
 
@@ -298,53 +240,180 @@ export function buildPartCard(ctx, partId) {
     refresh();
   }
 
-  const ROW_ORDER = ['chords', ...STRINGS.map(s => `guitar${s}`), 'melody', 'lyrics'];
-
-  function moveRow(delta) {
-    const current = cursor.tool === 'guitar' ? `guitar${cursor.string}` : cursor.tool;
-    const next = ROW_ORDER[Math.max(0, Math.min(ROW_ORDER.length - 1, ROW_ORDER.indexOf(current) + delta))];
-    if (next.startsWith('guitar')) {
-      cursor.tool = 'guitar';
-      cursor.string = Number(next.slice(6));
-    } else {
-      cursor.tool = next;
-    }
-  }
-
-  const advance = by => { cursor.at = clampAt(cursor.at + by); refresh(); };
-
-  /* ── Pointer ── */
-
-  function pick(e, lane) {
-    const rect = lane.getBoundingClientRect();
-    cursor.at = clampAt(Math.floor((e.clientX - rect.left) / STEP_PX) * STEP);
-    cursor.tool = laneKind(lane.dataset.lane);
-    if (cursor.tool === 'guitar') cursor.string = Number(lane.dataset.lane.slice(1));
-
-    const p = part();
-    const snapTo = item => { if (item) cursor.at = item.at; };
-    if (cursor.tool === 'chords') snapTo(ops.chordEventAt(p, cursor.at));
-    else if (cursor.tool === 'melody') snapTo(ops.melodyAt(p, cursor.at));
-    else if (cursor.tool === 'guitar') snapTo(noteCovering(cursor.string, cursor.at));
+  function toggleStrum() {
+    prefs.soft = !prefs.soft;
     refresh();
   }
 
-  function noteCovering(string, at) {
-    return part().notes.find(n => ops.stringOf(store.tab, part(), n) === string && n.at <= at + 1e-9 && at < n.at + n.dur - 1e-9) ?? null;
+  function selectLayer(layer) {
+    cursor.row = cursor.last[layer.id] ?? layer.rows()[0].key;
+    refresh();
   }
+
+  function moveRow(delta) {
+    const keys = rowKeys();
+    cursor.row = keys[Math.max(0, Math.min(keys.length - 1, keys.indexOf(cursor.row) + delta))];
+  }
+
+  /* ── Selection ── */
+
+  const itemsOf = layer => (layer.items?.() ?? []).map(item => ({ ...item, layer }));
+  const allItems = () => layers.flatMap(itemsOf);
+  const idOf = item => refId(item.slot, item.at);
+  const selectedItems = () => {
+    const ids = new Set((cursor.selection?.items ?? []).map(idOf));
+    return allItems().filter(item => ids.has(idOf(item)));
+  };
+  const byLayer = items => layers.map(layer => [layer, items.filter(item => item.layer === layer)]).filter(([, group]) => group.length);
+  const remembered = items => items.map(({ slot, at }) => ({ slot, at }));
+
+  function paintSelection() {
+    grid.querySelectorAll('.selected').forEach(el => el.classList.remove('selected'));
+    if (!cursor.selection) return;
+    const live = selectedItems();
+    if (!live.length) {
+      cursor.selection = null;
+      return;
+    }
+    cursor.selection.items = remembered(live);
+    for (const item of live) {
+      grid.querySelectorAll(`[data-ref="${idOf(item)}"]`).forEach(el => el.classList.add('selected'));
+    }
+  }
+
+  function select(items) {
+    cursor.selection = items.length ? { items: remembered(items) } : null;
+    if (items.length) cursor.at = clampAt(Math.min(...items.map(item => item.at)));
+    refresh();
+  }
+
+  /* Applies an edit that keeps the selection, which must already name the new positions */
+  function applyKeepingSelection(mutations) {
+    config.edit((...args) => mutations.forEach(mutate => mutate(...args)));
+    refresh();
+    config.sync?.();
+  }
+
+  function moveSelection(delta) {
+    const moving = selectedItems();
+    if (!moving.length) return;
+    const ids = new Set(moving.map(idOf));
+    const staying = allItems().filter(item => !ids.has(idOf(item)));
+    const moved = moving.map(item => ({ ...item, at: item.at + delta }));
+    const blocked = moved.some(item => item.at < -EPS || item.at + item.dur > length() + EPS
+      || staying.some(other => other.layer === item.layer && overlaps(item, other)));
+    if (blocked) return;
+    cursor.selection = { items: remembered(moved) };
+    cursor.at = clampAt(Math.min(...moved.map(item => item.at)));
+    const groups = byLayer(moving);
+    const together = groups.map(([layer]) => layer.id);
+    applyKeepingSelection(groups.map(([layer, group]) => layer.move(group, delta, together)));
+  }
+
+  function copySelection() {
+    const chosen = selectedItems();
+    if (!chosen.length) return false;
+    const base = Math.min(...chosen.map(item => item.at));
+    clipboard = chosen.map(item => ({
+      layer: item.layer.id, slot: item.slot, rows: item.rows, rel: item.at - base, dur: item.dur, data: item.layer.copy(item),
+    }));
+    return true;
+  }
+
+  function cutSelection() {
+    if (!copySelection()) return false;
+    const groups = byLayer(selectedItems());
+    edit((...args) => groups.forEach(([layer, group]) => layer.remove(group)(...args)));
+    config.sync?.();
+    return true;
+  }
+
+  function pasteAtCursor() {
+    if (!clipboard) return false;
+    const keys = rowKeys();
+    const entries = clipboard.map(entry => ({ ...entry, at: cursor.at + entry.rel }));
+    const fits = entries.every(entry => layers.some(layer => layer.id === entry.layer)
+      && entry.rows.every(row => keys.includes(row)) && entry.at + entry.dur <= length() + EPS);
+    if (!fits) return true;
+    const everything = allItems();
+    const mutations = layers.flatMap(layer => {
+      const mine = entries.filter(entry => entry.layer === layer.id);
+      if (!mine.length) return [];
+      const replaced = everything.filter(item => item.layer === layer && mine.some(entry => overlaps(entry, item)));
+      return [layer.paste(mine, replaced)];
+    });
+    cursor.selection = { items: remembered(entries) };
+    applyKeepingSelection(mutations);
+    return true;
+  }
+
+  /* ── Pointer ── */
+
+  let drag = null;
+
+  function pick(e, laneEl) {
+    const rect = laneEl.getBoundingClientRect();
+    cursor.row = laneEl.dataset.lane;
+    const at = clampAt(columnAt(e.clientX - rect.left) * STEP);
+    cursor.at = current().snap?.(cursor.row, at) ?? at;
+    refresh();
+  }
+
+  function endDrag(apply) {
+    if (!drag) return;
+    const { rect, moving } = drag;
+    drag = null;
+    document.removeEventListener('mousemove', onDragMove);
+    document.removeEventListener('mouseup', onDragEnd);
+    marquee.remove();
+    if (!apply) return;
+    if (!moving) {
+      cursor.selection = null;
+      refresh();
+      return;
+    }
+    const origin = grid.getBoundingClientRect();
+    const rows = new Set(rowKeys().filter(key => {
+      const box = laneEls[key].getBoundingClientRect();
+      return box.top - origin.top < rect.y1 && box.bottom - origin.top > rect.y0;
+    }));
+    const from = beatAt(rect.x0 - originPx);
+    const to = beatAt(rect.x1 - originPx);
+    select(allItems().filter(item => item.rows.some(row => rows.has(row)) && item.at < to - EPS && item.at + item.dur > from + EPS));
+  }
+
+  function onDragMove(e) {
+    if (!drag.moving && Math.hypot(e.clientX - drag.clientX, e.clientY - drag.clientY) < DRAG_PX) return;
+    drag.moving = true;
+    const bounds = scroller.getBoundingClientRect();
+    if (e.clientX > bounds.right - EDGE_PX) scroller.scrollLeft += SCROLL_PX;
+    else if (e.clientX < bounds.left + labelPx + EDGE_PX) scroller.scrollLeft -= SCROLL_PX;
+
+    const origin = grid.getBoundingClientRect();
+    const px = e.clientX - origin.left;
+    const py = e.clientY - origin.top;
+    drag.rect = { x0: Math.min(drag.x, px), x1: Math.max(drag.x, px), y0: Math.min(drag.y, py), y1: Math.max(drag.y, py) };
+    marquee.style.cssText = `left:${drag.rect.x0}px;top:${drag.rect.y0}px;width:${drag.rect.x1 - drag.rect.x0}px;height:${drag.rect.y1 - drag.rect.y0}px`;
+    if (!marquee.isConnected) grid.append(marquee);
+  }
+
+  const onDragEnd = () => endDrag(true);
 
   grid.addEventListener('mousedown', e => {
     const lane = e.target.closest('.pe-lane[data-lane]');
     if (e.button !== 0 || !lane || e.target.closest('input')) return;
     e.preventDefault();
     pick(e, lane);
-    grid.focus({ preventScroll: true });
+    api.focus();
+    const origin = grid.getBoundingClientRect();
+    drag = { x: e.clientX - origin.left, y: e.clientY - origin.top, clientX: e.clientX, clientY: e.clientY, moving: false, rect: null };
+    document.addEventListener('mousemove', onDragMove);
+    document.addEventListener('mouseup', onDragEnd);
   });
 
   grid.addEventListener('dblclick', e => {
     const lane = e.target.closest('.pe-lane[data-lane]');
-    if (lane?.dataset.lane === 'chord') openChord();
-    else if (lane?.dataset.lane === 'lyrics') startLyric('');
+    if (lane) current().dblclick?.(cursor.row, cursor.at);
   });
 
   grid.addEventListener('contextmenu', e => {
@@ -352,329 +421,108 @@ export function buildPartCard(ctx, partId) {
     if (!lane) return;
     e.preventDefault();
     pick(e, lane);
-    grid.focus({ preventScroll: true });
-    const items = menuItems();
+    api.focus();
+    const items = current().menu?.(cursor.row, cursor.at) ?? [];
     if (items.length) showMenu({ x: e.clientX, y: e.clientY, items, label: 'Note actions' });
   });
-
-  function menuItems() {
-    const p = part();
-    const tab = store.tab;
-    const chordItems = [{ label: 'Chord here…', onSelect: openChord }];
-
-    if (cursor.tool === 'chords') {
-      const event = ops.chordEventAt(p, cursor.at);
-      return [
-        { label: event ? 'Edit chord…' : 'Chord here…', onSelect: openChord },
-        { label: 'Apply progression…', onSelect: openProgression },
-        ...(event ? [{ label: 'Delete chord', onSelect: () => edit(part => ops.removeChordEvent(part, cursor.at)) }] : []),
-      ];
-    }
-
-    if (cursor.tool === 'guitar') {
-      const note = noteCovering(cursor.string, cursor.at);
-      if (!note) return chordItems;
-      const string = ops.stringOf(tab, p, note);
-      const hasPrevious = p.notes.some(n => ops.stringOf(tab, p, n) === string && n.at < note.at && !n.mute);
-      const current = p.techniques.find(t => t.at === note.at && t.string === string);
-      return [
-        ...TECHNIQUES.map(t => ({
-          label: t.label,
-          disabled: note.mute || (t.needsPrevious && !hasPrevious),
-          onSelect: () => edit(part => ops.setTechnique(part, note.at, string, t.type)),
-        })),
-        ...(current ? [{ label: 'Remove technique', onSelect: () => edit(part => ops.clearTechnique(part, note.at, string)) }] : []),
-        { label: 'Delete note', onSelect: () => edit((part, t) => ops.removeNotes(t, part, note.at, string)) },
-        ...chordItems,
-      ];
-    }
-
-    if (cursor.tool === 'melody') {
-      const note = ops.melodyAt(p, cursor.at);
-      if (!note) return [];
-      return [
-        {
-          label: note.tie ? 'Remove tie' : 'Tie to next',
-          onSelect: () => edit(part => {
-            const target = ops.melodyAt(part, note.at);
-            if (target.tie) delete target.tie;
-            else target.tie = true;
-          }),
-        },
-        { label: 'Delete note', onSelect: () => edit(part => ops.removeMelody(part, note.at)) },
-      ];
-    }
-
-    const lyric = p.lyrics.find(l => l.at === cursor.at);
-    return lyric ? [
-      { label: 'Edit lyric', onSelect: () => startLyric('') },
-      { label: 'Delete lyric', onSelect: () => edit(part => ops.putLyric(part, cursor.at, '')) },
-    ] : [];
-  }
-
-  /* ── Dialogs ── */
-
-  function openChord() {
-    chordEventDialog({
-      tab: store.tab,
-      part: part(),
-      at: cursor.at,
-      onApply: event => edit(p => ops.putChordEvent(p, event)),
-    });
-  }
-
-  function openProgression() {
-    progressionApplyDialog({
-      tab: store.tab,
-      at: cursor.at,
-      onApply: (progression, basic) => edit((p, tab) => applyProgression(tab, p, cursor.at, progression, basic)),
-    });
-  }
-
-  /* ── Lyrics ── */
-
-  function startLyric(initial) {
-    const existing = part().lyrics.find(l => l.at === cursor.at);
-    const field = h('input', {
-      class: 'pe-lyric-input', type: 'text', value: initial || existing?.text || '',
-      style: `left:${px(cursor.at) + ITEM_INSET_PX}px`, 'aria-label': 'Lyric',
-    });
-    laneEls.lyrics.append(field);
-    field.focus();
-    field.setSelectionRange(field.value.length, field.value.length);
-
-    let done = false;
-    const at = cursor.at;
-    const finish = save => {
-      if (done) return;
-      done = true;
-      const text = field.value;
-      field.remove();
-      if (save) {
-        cursor.at = nextOnset(at);
-        edit(p => ops.putLyric(p, at, text));
-      }
-      grid.focus({ preventScroll: true });
-    };
-    field.addEventListener('keydown', e => {
-      e.stopPropagation();
-      if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); finish(true); }
-      else if (e.key === 'Escape') { e.preventDefault(); finish(false); }
-    });
-    field.addEventListener('blur', () => finish(true));
-  }
-
-  function nextOnset(at) {
-    const generated = resolvePart(store.tab, part()).notes.filter(n => n.generated);
-    const next = ops.onsets(part(), generated).find(x => x > at + 1e-9);
-    return clampAt(next ?? at + prefs.dur);
-  }
 
   /* ── Keyboard ── */
 
   function commitBatch() {
     if (!batch.size) return;
-    const keys = [...batch];
-    const dur = clampDur(batchWide ? 1 : prefs.dur);
+    const tokens = [...batch.values()];
+    const dur = api.clampDur(batchWide ? 1 : prefs.dur);
     const at = cursor.at;
-    batch = new Set();
+    batch = new Map();
     batchWide = false;
-    edit(p => {
-      for (const key of keys) ops.putNote(p, { at, dur, string: key === ' ' ? 'R' : STRING_KEYS[key] });
-    });
-    advance(dur);
+    current().commit(tokens, at, dur);
+    api.advance(dur);
   }
-
-  function typeFret(digit) {
-    const now = Date.now();
-    const continuing = fretBuffer.at === cursor.at && fretBuffer.string === cursor.string && now - fretBuffer.time < FRET_WINDOW_MS;
-    let text = continuing ? fretBuffer.text + digit : digit;
-    if (Number(text) > MAX_FRET) text = digit;
-    fretBuffer = { at: cursor.at, string: cursor.string, text, time: now };
-
-    const fret = Number(text);
-    const { at, string } = cursor;
-    const dur = clampDur(prefs.dur);
-    edit((p, tab) => {
-      const target = p.notes.find(n => n.at === at && ops.stringOf(tab, p, n) === string);
-      if (target) {
-        target.fret = fret;
-        delete target.mute;
-      } else {
-        ops.putNote(p, { at, dur, string, fret });
-      }
-    });
-  }
-
-  function typeMelody(degree, wide) {
-    const dur = clampDur(wide ? 1 : prefs.dur);
-    const note = { at: cursor.at, dur, degree, octave: degree ? cursor.octave : 0 };
-    if (degree && cursor.acc) note.acc = cursor.acc;
-    cursor.acc = 0;
-    edit(p => ops.putMelody(p, note));
-    advance(dur);
-  }
-
-  const printable = e => e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey;
-  const digitOf = e => e.code.match(/^(?:Digit|Numpad)(\d)$/)?.[1];
 
   function onKeyDown(e) {
-    if (e.ctrlKey || e.metaKey || e.target.matches('input, select, textarea')) return;
-    if (e.target.closest('button, a') && (e.key === 'Enter' || e.key === ' ')) return;
-    const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if (e.target.matches('input, select, textarea')) return;
+    const key = keyOf(e);
 
-    if (e.altKey) {
-      const tool = TOOLS[Number(digitOf(e)) - 1];
-      if (tool) { e.preventDefault(); cursor.tool = tool.id; refresh(); }
+    if (e.ctrlKey || e.metaKey) {
+      if (e.shiftKey || e.altKey || !['c', 'x', 'v'].includes(key)) return;
+      const act = { c: copySelection, x: cutSelection, v: pasteAtCursor }[key];
+      if (act()) e.preventDefault();
+      return;
+    }
+    if (e.target.closest('button, a') && (e.key === 'Enter' || e.key === ' ')) return;
+
+    if (key === 'Escape' && (drag?.moving || cursor.selection)) {
+      e.preventDefault();
+      e.stopPropagation();
+      endDrag(false);
+      cursor.selection = null;
+      refresh();
       return;
     }
 
+    if (e.altKey) {
+      const layer = layers[Number(digitOf(e)) - 1];
+      if (layer) { e.preventDefault(); selectLayer(layer); }
+      return;
+    }
+
+    const layer = current();
     const handled = (() => {
       switch (key) {
-        case 'ArrowRight': advance(prefs.dur); return true;
-        case 'ArrowLeft': advance(-prefs.dur); return true;
-        case 'PageDown': advance(perBar()); return true;
-        case 'PageUp': advance(-perBar()); return true;
-        case 'Home': cursor.at = 0; refresh(); return true;
-        case 'End': cursor.at = lastAt(); refresh(); return true;
+        case 'ArrowRight':
+        case 'ArrowLeft': {
+          const sign = key === 'ArrowRight' ? 1 : -1;
+          if (cursor.selection) moveSelection(sign * (e.shiftKey ? 1 : prefs.dur));
+          else api.advance(sign * prefs.dur);
+          return true;
+        }
+        case 'PageDown': api.advance(perBar()); return true;
+        case 'PageUp': api.advance(-perBar()); return true;
+        case 'Home': api.moveTo(0); return true;
+        case 'End': api.moveTo(lastAt()); return true;
         case 'ArrowUp':
         case 'ArrowDown': {
           const delta = key === 'ArrowUp' ? -1 : 1;
-          if (e.shiftKey && cursor.tool === 'melody') cursor.octave = Math.max(-2, Math.min(2, cursor.octave - delta));
-          else moveRow(delta);
+          if (!(e.shiftKey && layer.shiftVertical?.(delta))) moveRow(delta);
           refresh();
           return true;
         }
         case 'f': toggleDur(); return true;
+        case 's': if (!layer.strums) return false; toggleStrum(); return true;
         default: return false;
       }
     })();
     if (handled) { e.preventDefault(); return; }
 
-    if (cursor.tool === 'guitar') guitarKey(e, key);
-    else if (cursor.tool === 'melody') melodyKey(e, key);
-    else if (cursor.tool === 'lyrics') lyricKey(e, key);
-    else chordKey(e, key);
-  }
-
-  function guitarKey(e, key) {
-    if (key in STRING_KEYS || key === ' ') {
+    const token = layer.noteToken?.(key);
+    if (token !== undefined) {
       e.preventDefault();
       if (e.repeat) return;
       held.add(key);
-      batch.add(key);
+      batch.set(key, token);
       if (e.shiftKey) batchWide = true;
-    } else if (key === 'q') {
-      e.preventDefault();
-      const dur = clampDur(e.shiftKey ? 1 : prefs.dur);
-      const at = cursor.at;
-      edit((p, tab) => ops.putRest(tab, p, at, dur));
-      advance(dur);
-    } else if (digitOf(e) != null && !e.shiftKey) {
-      e.preventDefault();
-      typeFret(digitOf(e));
-    } else if (key === '-') {
-      e.preventDefault();
-      const by = prefs.dur;
-      const at = cursor.at;
-      edit(p => ops.extendNotes(p, at, by, length()));
-      advance(by);
-    } else if (key === 'Enter') {
-      e.preventDefault();
-      advance(prefs.dur);
-    } else if (key === 'Delete' || key === 'Backspace') {
-      e.preventDefault();
-      const at = cursor.at;
-      const string = noteCovering(cursor.string, at) ? cursor.string : null;
-      edit((p, tab) => ops.removeNotes(tab, p, at, string));
+      return;
     }
-  }
-
-  function melodyKey(e, key) {
-    const digit = digitOf(e);
-    if (digit != null && Number(digit) <= 7) {
-      e.preventDefault();
-      typeMelody(Number(digit), e.shiftKey);
-    } else if (key === '[' || key === ']') {
-      e.preventDefault();
-      const value = key === '[' ? -1 : 1;
-      cursor.acc = cursor.acc === value ? 0 : value;
-      refresh();
-    } else if (key === '-') {
-      e.preventDefault();
-      const by = prefs.dur;
-      const at = cursor.at;
-      edit(p => ops.extendMelody(p, at, by, length()));
-      advance(by);
-    } else if (key === 'Delete' || key === 'Backspace') {
-      e.preventDefault();
-      const at = cursor.at;
-      edit(p => ops.removeMelody(p, at));
-    }
-  }
-
-  function lyricKey(e, key) {
-    if (key === 'Enter') {
-      e.preventDefault();
-      startLyric('');
-    } else if (printable(e)) {
-      e.preventDefault();
-      startLyric(e.key);
-    } else if (key === 'Delete' || key === 'Backspace') {
-      e.preventDefault();
-      const at = cursor.at;
-      edit(p => ops.putLyric(p, at, ''));
-    }
-  }
-
-  function chordKey(e, key) {
-    if (key === 'Enter') {
-      e.preventDefault();
-      openChord();
-    } else if (key === 'Delete' || key === 'Backspace') {
-      e.preventDefault();
-      const at = cursor.at;
-      edit(p => ops.removeChordEvent(p, at));
-    }
+    layer.key?.(e, key);
   }
 
   function onKeyUp(e) {
-    const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-    if (!held.delete(key)) return;
+    if (!held.delete(keyOf(e))) return;
     if (!held.size) commitBatch();
   }
 
-  /* ── Assemble ── */
+  /* Keyboard shortcuts work anywhere in the container except while typing in a field */
+  function attach(container) {
+    const typing = el => el?.matches?.('input, select, textarea') && !el.classList.contains('pe-lyric-input');
+    const setShortcuts = el => container.classList.toggle('shortcuts', !!el && container.contains(el) && !typing(el));
+    container.addEventListener('keydown', onKeyDown);
+    container.addEventListener('keyup', onKeyUp);
+    container.addEventListener('focusin', e => setShortcuts(e.target));
+    container.addEventListener('focusout', e => {
+      setShortcuts(e.relatedTarget);
+      if (!container.contains(e.relatedTarget)) held.clear();
+    });
+  }
 
-  body.append(toolbar, scroller);
-  const card = h('section', { class: 'part-card', dataset: { part: partId } }, head, body);
-  const typing = el => el?.matches?.('input, select, textarea') && !el.classList.contains('pe-lyric-input');
-  const setShortcuts = el => card.classList.toggle('shortcuts', !!el && card.contains(el) && !typing(el));
-  card.addEventListener('keydown', onKeyDown);
-  card.addEventListener('keyup', onKeyUp);
-  card.addEventListener('focusin', e => setShortcuts(e.target));
-  card.addEventListener('focusout', e => {
-    setShortcuts(e.relatedTarget);
-    if (!card.contains(e.relatedTarget)) held.clear();
-  });
-
-  registry.set(partId, {
-    refresh,
-    badge: count => {
-      badge.hidden = count === 0;
-      badge.textContent = count === 1 ? '1 warning' : `${count} warnings`;
-    },
-    focus: () => grid.focus({ preventScroll: true }),
-    scroller,
-  });
-  build();
-  return card;
-}
-
-export function focusPart(partId) {
-  registry.get(partId)?.focus();
-}
-
-export function partScroller(partId) {
-  return registry.get(partId)?.scroller;
+  return { api, grid, scroller, toolbar, build, refresh, attach, focus: api.focus };
 }

@@ -55,7 +55,7 @@ export function notice(title, text) {
     typeof text === 'string' ? h('p', { class: 'form-text' }, text) : text,
     h('div', { class: 'form-actions' }, h('span', { class: 'spacer' }),
       h('button', { class: 'btn btn-primary', type: 'button', 'data-autofocus': true, onclick: () => modal.close() }, 'OK')));
-  const modal = openModal({ content: body, label: title, small: true });
+  const modal = openModal({ content: body, label: title, size: 'small' });
   return modal;
 }
 
@@ -70,6 +70,6 @@ export function confirmModal({ title, text, confirmLabel = 'Delete', onConfirm }
         type: 'button',
         onclick: () => { modal.close(); onConfirm(); },
       }, confirmLabel)));
-  const modal = openModal({ content: body, label: title, small: true });
+  const modal = openModal({ content: body, label: title, size: 'small' });
   return modal;
 }

@@ -11,21 +11,46 @@ export function showMenu({ x, y, items, label = 'Actions' }) {
   closeMenu();
   const opener = document.activeElement;
 
-  const buttons = items.map(item => h('button', {
-    class: 'menu-item',
-    type: 'button',
-    role: 'menuitem',
-    disabled: !!item.disabled,
-    onclick: () => { close(); item.onSelect(); },
-  }, item.label));
-  const menu = h('div', { class: 'menu', role: 'menu', 'aria-label': label }, buttons);
+  /* An item with fields is a row of small inputs; Enter or Set hands their values to onApply */
+  const controls = [];
+  const rows = items.map(item => {
+    if (!item.fields) {
+      const button = h('button', {
+        class: 'menu-item',
+        type: 'button',
+        role: 'menuitem',
+        disabled: !!item.disabled,
+        onclick: () => { close(); item.onSelect(); },
+      }, item.label);
+      controls.push(button);
+      return button;
+    }
+    const inputs = item.fields.map(field => h('input', {
+      class: 'menu-input', type: 'text', inputmode: 'numeric', maxlength: 2, value: field.value ?? '', 'aria-label': field.label,
+    }));
+    const apply = () => {
+      const values = inputs.map(input => input.value.trim());
+      close();
+      item.onApply(values);
+    };
+    inputs.forEach(input => input.addEventListener('keydown', e => {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      apply();
+    }));
+    const set = h('button', { class: 'menu-set', type: 'button', onclick: apply }, 'Set');
+    controls.push(...inputs, set);
+    return h('div', { class: 'menu-form', role: 'group', 'aria-label': item.label },
+      ...item.fields.flatMap((field, i) => [h('label', {}, field.label, inputs[i])]), set);
+  });
+  const menu = h('div', { class: 'menu', role: 'menu', 'aria-label': label }, rows);
 
   document.body.append(menu);
   const { width, height } = menu.getBoundingClientRect();
   menu.style.left = `${Math.max(8, Math.min(x, window.innerWidth - width - 8))}px`;
   menu.style.top = `${Math.max(8, Math.min(y, window.innerHeight - height - 8))}px`;
 
-  const enabled = buttons.filter(b => !b.disabled);
+  const enabled = controls.filter(control => !control.disabled);
   enabled[0]?.focus({ preventScroll: true });
 
   function onPointerDown(e) { if (!menu.contains(e.target)) close(); }
@@ -34,14 +59,13 @@ export function showMenu({ x, y, items, label = 'Actions' }) {
       e.preventDefault();
       e.stopImmediatePropagation();
       close();
-    } else if (e.key === 'Tab') {
-      close();
-    } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key) && enabled.length) {
+    } else if (['ArrowDown', 'ArrowUp', 'Home', 'End', 'Tab'].includes(e.key) && enabled.length) {
       e.preventDefault();
       const i = enabled.indexOf(document.activeElement);
+      const forward = e.key === 'ArrowDown' || (e.key === 'Tab' && !e.shiftKey);
       const next = e.key === 'Home' ? 0
         : e.key === 'End' ? enabled.length - 1
-        : (i + (e.key === 'ArrowDown' ? 1 : -1) + enabled.length) % enabled.length;
+        : (i + (forward ? 1 : -1) + enabled.length) % enabled.length;
       enabled[next].focus({ preventScroll: true });
     }
   }

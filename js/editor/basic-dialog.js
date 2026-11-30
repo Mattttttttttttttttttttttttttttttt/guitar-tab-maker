@@ -1,0 +1,183 @@
+import { h } from '../ui/dom.js';
+import { field, iconButton, input } from '../ui/forms.js';
+import { codeInput } from '../ui/code-input.js';
+import { openModal } from '../ui/modal.js';
+import { clone, uid } from '../model.js';
+import { createGrid } from './grid.js';
+import { basicLayer, removeLane, setLength } from './basic-layer.js';
+import {
+  compileLanes, formatLane, formatVariables, parseVariables, tokenizeLane, tokenizeVariables,
+} from './lane-label.js';
+import { showToolHelp } from './help.js';
+
+const LABEL_PX = 150;
+const MAX_LENGTH = 64;
+const HISTORY_LIMIT = 100;
+
+export function basicDialog({ basic, onSave }) {
+  const id = basic?.id ?? uid('basic');
+  const state = {
+    variables: basic ? formatVariables(basic) : '',
+    labels: basic ? basic.lanes.map(formatLane) : ['R'],
+    events: clone(basic?.events ?? []),
+    length: basic?.length ?? 4,
+  };
+  const undoStack = [];
+  const redoStack = [];
+
+  const restore = snapshot => {
+    state.variables = snapshot.variables;
+    variables.input.value = state.variables;
+    variables.update();
+    state.labels = snapshot.labels;
+    state.events = snapshot.events;
+    state.length = snapshot.length;
+    length.value = state.length;
+    editor.build();
+  };
+
+  function commit(mutate) {
+    undoStack.push(clone(state));
+    if (undoStack.length > HISTORY_LIMIT) undoStack.shift();
+    redoStack.length = 0;
+    mutate(state);
+    editor.build();
+  }
+
+  function travel(from, to) {
+    if (!from.length) return;
+    to.push(clone(state));
+    restore(from.pop());
+  }
+
+  /* ── Header fields ── */
+
+  const name = input({ value: basic?.name ?? '', placeholder: 'Bp', 'data-autofocus': true });
+  const length = input({ type: 'number', min: 0.25, max: MAX_LENGTH, step: 0.25, value: state.length, 'aria-label': 'Length in beats' });
+  length.addEventListener('change', () => {
+    const value = Number(length.value);
+    if (!(value > 0 && value <= MAX_LENGTH) || (value * 4) % 1 !== 0) {
+      length.value = state.length;
+      return;
+    }
+    commit(s => setLength(s, value));
+  });
+
+  const declared = () => tokenizeVariables(state.variables)
+    .filter(piece => piece.kind === 'var').map(piece => piece.text.replace(/\?$/, ''));
+
+  const variables = codeInput({
+    value: state.variables,
+    tokenize: tokenizeVariables,
+    placeholder: 'x, y?',
+    'aria-label': 'Variables',
+  });
+  variables.input.addEventListener('input', () => {
+    state.variables = variables.input.value;
+    editor.build();
+  });
+
+  /* ── Lane labels ── */
+
+  function labelFor(index) {
+    const names = declared();
+    const label = codeInput({
+      value: state.labels[index],
+      tokenize: text => tokenizeLane(text, names),
+      placeholder: 'R, x-1, 1~R',
+      'aria-label': `Lane ${index + 1}`,
+    });
+    const text = label.input;
+    text.addEventListener('input', () => { state.labels[index] = text.value; });
+    text.addEventListener('keydown', e => {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      editor.focus();
+    });
+    return h('div', { class: 'pe-label-cell' }, label.el,
+      iconButton('trash', `Remove lane ${index + 1}`, () => {
+        commit(s => removeLane(s, index));
+        editor.focus();
+      }, `lane:${index}:remove`, state.labels.length === 1));
+  }
+
+  /* ── Grid ── */
+
+  const cursor = { at: 0, row: 'lane0' };
+  const addLane = h('button', { class: 'btn btn-small', type: 'button' }, 'Add lane');
+  const editor = createGrid({
+    id: `basic-${id}`,
+    cursor,
+    labelPx: LABEL_PX,
+    ariaLabel: () => 'Basic editor',
+    length: () => state.length,
+    perBar: () => Math.min(4, state.length),
+    marks: () => Array.from({ length: Math.ceil(state.length) }, (_, beat) => ({ at: beat, text: beat + 1 })),
+    edit: mutate => commit(mutate),
+    help: () => showToolHelp('basic'),
+    layers: api => basicLayer(api, { state: () => state, labelFor }),
+    extras: [addLane],
+  });
+  addLane.addEventListener('click', () => {
+    commit(s => s.labels.push(''));
+    cursor.row = `lane${state.labels.length - 1}`;
+    editor.refresh();
+    editor.grid.querySelector(`[data-row="${cursor.row}"] input`)?.focus();
+  });
+
+  const card = h('div', { class: 'part-card basic-card' }, editor.toolbar, editor.scroller);
+  editor.attach(card);
+
+  /* ── Modal ── */
+
+  const error = h('div', { class: 'form-error', role: 'alert', hidden: true });
+  const fail = message => {
+    error.textContent = message;
+    error.hidden = false;
+  };
+
+  function save() {
+    const label = name.value.trim();
+    if (!label) return fail('Give the basic a name.');
+    const declaredVariables = parseVariables(state.variables);
+    if (declaredVariables.error) return fail(declaredVariables.error);
+    const compiled = compileLanes(state.labels, declaredVariables.params);
+    if (compiled.error) return fail(compiled.error);
+    if (!state.events.length) return fail('Add at least one note or strum to the grid.');
+    modal.close();
+    onSave({
+      id,
+      name: label,
+      params: declaredVariables.params,
+      ...(declaredVariables.optional.length && { optional: declaredVariables.optional }),
+      length: state.length,
+      lanes: compiled.lanes,
+      events: state.events,
+    });
+  }
+
+  const content = h('div', { class: 'form basic-form' },
+    h('h2', { class: 'form-title' }, basic ? 'Edit basic' : 'New basic'),
+    h('div', { class: 'basic-fields' },
+      field('Name', name),
+      field('Variables', variables.el),
+      field('Length in beats', length)),
+    card,
+    error,
+    h('div', { class: 'form-actions' },
+      h('span', { class: 'spacer' }),
+      h('button', { class: 'btn', type: 'button', onclick: () => modal.close() }, 'Cancel'),
+      h('button', { class: 'btn btn-primary', type: 'button', onclick: save }, 'Save')));
+
+  content.addEventListener('keydown', e => {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.target.matches('input, select, textarea')) return;
+    const key = e.key.toLowerCase();
+    if (key !== 'z' && key !== 'y') return;
+    e.preventDefault();
+    if (key === 'y' || e.shiftKey) travel(redoStack, undoStack);
+    else travel(undoStack, redoStack);
+  });
+
+  const modal = openModal({ content, label: basic ? 'Edit basic' : 'New basic', size: 'wide' });
+  editor.build();
+}

@@ -1,4 +1,4 @@
-import { clone, defaultLibrary, uid } from './model.js';
+import { clone, compareChords, compareNames, defaultLibrary, uid } from './model.js';
 
 const LIBRARY_KEY = 'gtm.library';
 const TAB_PREFIX = 'gtm.tab.';
@@ -28,7 +28,11 @@ function write(key, value) {
 
 export function getLibrary() {
   const stored = read(LIBRARY_KEY);
-  if (stored?.v === 1) return stored;
+  if (stored?.v === 1) {
+    stored.chords.sort(compareChords);
+    stored.basics.sort(compareNames);
+    return stored;
+  }
   const fresh = defaultLibrary();
   write(LIBRARY_KEY, fresh);
   return fresh;

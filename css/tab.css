@@ -138,9 +138,8 @@
   font-weight: 500;
   background: var(--bg);
 }
-.tab-mark.x, .tab-mark.mute { width: 11px; }
-.tab-mark.x::before, .tab-mark.x::after,
-.tab-mark.mute::before, .tab-mark.mute::after {
+.tab-mark.x { width: 11px; }
+.tab-mark.x::before, .tab-mark.x::after {
   content: '';
   position: absolute;
   left: 50%; top: 50%;
@@ -148,15 +147,8 @@
   margin: -0.6px 0 0 -4.5px;
   background: var(--ink);
 }
-.tab-mark.x::before, .tab-mark.mute::before { transform: rotate(45deg); }
-.tab-mark.x::after, .tab-mark.mute::after { transform: rotate(-45deg); }
-.tab-mark.mute {
-  width: 12px; height: 12px;
-  background: var(--bg);
-  border: 1px solid var(--ink);
-  border-radius: 50%;
-}
-.tab-mark.mute::before, .tab-mark.mute::after { width: 6px; margin-left: -3px; }
+.tab-mark.x::before { transform: rotate(45deg); }
+.tab-mark.x::after { transform: rotate(-45deg); }
 
 /* ── Arcs: hammer, pull, slide, tie ── */
 .tab-arc, .jp-tie {
@@ -185,19 +177,39 @@
 .tab-strum {
   top: calc(var(--from) * var(--row));
   height: calc((var(--to) - var(--from)) * var(--row));
-  width: 1px;
-  margin-left: -0.5px;
-  border-left: 1px solid var(--ink);
+  width: 0;
+  margin-left: -1px;
+  border-left: 2px solid var(--ink);
 }
 .tab-strum::after {
   content: '';
   position: absolute;
-  left: -4px;
-  border-left: 3.5px solid transparent;
-  border-right: 3.5px solid transparent;
+  left: -5px;
+  width: 9px;
+  height: 9px;
+  background: var(--ink);
 }
-.tab-strum.down::after { bottom: 0; border-top: 8px solid var(--ink); }
-.tab-strum.up::after { top: 0; border-bottom: 8px solid var(--ink); }
+.tab-strum.down::after { bottom: 0; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.tab-strum.up::after { top: 0; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+
+/* Soft strums: a thin, faded line with a hollow head */
+.tab-strum.soft {
+  margin-left: 0;
+  border-left: 0;
+  opacity: 0.5;
+}
+.tab-strum.soft::before {
+  content: '';
+  position: absolute;
+  left: -0.5px;
+  width: 1px;
+  background: var(--ink);
+}
+.tab-strum.soft.down::before { top: 0; bottom: 9px; }
+.tab-strum.soft.up::before { top: 9px; bottom: 0; }
+.tab-strum.soft::after { left: -4.5px; }
+.tab-strum.soft.down::after { clip-path: path(evenodd, 'M0 0 L9 0 L4.5 9 Z M2.3 1.7 L6.7 1.7 L4.5 5.9 Z'); }
+.tab-strum.soft.up::after { clip-path: path(evenodd, 'M4.5 0 L9 9 L0 9 Z M4.5 3.1 L6.7 7.3 L2.3 7.3 Z'); }
 
 /* ── Rhythm stems ── */
 .stem {

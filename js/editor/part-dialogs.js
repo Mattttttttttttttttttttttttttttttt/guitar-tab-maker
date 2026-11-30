@@ -2,6 +2,7 @@ import { h } from '../ui/dom.js';
 import { field, formModal, input, notice, select } from '../ui/forms.js';
 import { openModal } from '../ui/modal.js';
 import { PART_KINDS, STRINGS, beatsPerBar, clone, partLabel, uid } from '../model.js';
+import { chordInput } from './chord-input.js';
 import { chordEventAt, putChordEvent } from './ops.js';
 
 const ATOMS = ['R', ...STRINGS];
@@ -16,7 +17,7 @@ function argPickers(basic, current = []) {
       return { atom, box, label: h('label', { class: 'chip' }, box, h('span', {}, atom)) };
     });
     host.append(h('div', { class: 'field' },
-      h('span', { class: 'field-label' }, param),
+      h('span', { class: 'field-label' }, basic.optional?.includes(param) ? `${param} (optional)` : param),
       h('div', { class: 'chips' }, boxes.map(b => b.label))));
     return boxes;
   });
@@ -42,27 +43,31 @@ function basicPicker(basics, selected, currentArgs) {
 
 /* ── One chord event ── */
 
-export function chordEventDialog({ tab, part, at, onApply }) {
-  if (!tab.chords.length) {
-    notice('No chords yet', 'Add a chord in the chords section first.');
-    return;
-  }
+export function chordEventDialog({ tab, library, part, at, onApply }) {
   const existing = chordEventAt(part, at);
   const perBar = beatsPerBar(part.timeSignature || tab.timeSignature);
   const next = part.chords.filter(e => e.at > at).sort((a, b) => a.at - b.at)[0];
   const fallback = Math.min(perBar - (at % perBar), next ? next.at - at : Infinity);
 
-  const chord = select(tab.chords.map(c => ({ value: c.id, label: c.name })), existing?.chord, { 'data-autofocus': true, 'aria-label': 'Chord' });
+  const chord = chordInput({
+    own: () => tab.chords,
+    library,
+    value: tab.chords.find(c => c.id === existing?.chord)?.name ?? '',
+    'data-autofocus': true,
+    'aria-label': 'Chord',
+  });
   const dur = input({ type: 'number', min: 0.25, step: 0.25, value: existing && existing.at === at ? existing.dur : fallback, 'aria-label': 'Beats' });
   const basic = basicPicker(tab.basics, existing?.basic?.id, existing?.basic?.args);
 
   formModal({
     title: existing && existing.at === at ? 'Edit chord' : 'Chord here',
-    body: h('div', { class: 'form-body' }, h('div', { class: 'field-pair' }, field('Chord', chord), field('Beats', dur)), basic.el),
+    body: h('div', { class: 'form-body' }, h('div', { class: 'field-pair' }, field('Chord', chord.el), field('Beats', dur)), basic.el),
     onSubmit() {
       const beats = Number(dur.value);
+      const chosen = chord.read();
+      if (chosen.error) return chosen.error;
       if (!(beats > 0) || (beats * 4) % 1 !== 0) return 'Beats must be a multiple of 0.25.';
-      onApply({ at, dur: beats, chord: chord.value, basic: basic.read() });
+      onApply({ at, dur: beats, chord: chosen.chord.id, basic: basic.read() }, chosen.pull);
     },
   });
 }
@@ -122,8 +127,6 @@ export function applyProgression(tab, part, at, progression, basic) {
     putChordEvent(part, { at: cursor, dur: step.dur, chord: step.chord, basic: basic ? clone(basic) : null });
     cursor += step.dur;
   }
-  const perBar = beatsPerBar(part.timeSignature || tab.timeSignature);
-  part.bars = Math.max(part.bars, Math.ceil(cursor / perBar));
 }
 
 /* ── Duplicate part to… ── */

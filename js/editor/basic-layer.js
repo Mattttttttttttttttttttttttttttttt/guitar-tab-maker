@@ -1,0 +1,180 @@
+import { strumDirection } from '../model.js';
+import { prefs, tag } from './grid.js';
+
+const EPS = 1e-9;
+const NOTE_KEYS = { o: 0, i: 1, j: 2, n: 3, b: 4 };
+
+const covers = (event, at) => event.at <= at + EPS && at < event.at + event.dur - EPS;
+const span = event => [Math.min(event.from, event.to), Math.max(event.from, event.to)];
+const sameAt = (event, at) => Math.abs(event.at - at) < EPS;
+const byAt = (a, b) => a.at - b.at;
+const findEvent = (state, item) => state.events.find(e => sameAt(e, item.at) && (item.slot === 'strum' ? e.kind === 'strum' : e.kind === 'pluck' && e.lane === item.lane));
+const removeEvents = (state, items) => {
+  const doomed = items.map(item => findEvent(state, item));
+  state.events = state.events.filter(e => !doomed.includes(e));
+};
+const isTarget = (event, target) => event.kind === target.kind && sameAt(event, target.at) && (target.kind === 'strum' || event.lane === target.lane);
+
+/* ── Edits on a basic being drafted: { labels, events, length } ── */
+
+export function putPluck(state, at, dur, lane) {
+  state.events = state.events.filter(e => !(sameAt(e, at) && (e.kind === 'strum' || e.lane === lane)));
+  state.events.push({ at, dur, lane, kind: 'pluck' });
+  state.events.sort(byAt);
+}
+
+export function putStrum(state, at, dur, from, to, dir, soft) {
+  state.events = state.events.filter(e => !sameAt(e, at));
+  state.events.push({ at, dur, lane: from, kind: 'strum', from, to, dir, ...(soft && { soft }) });
+  state.events.sort(byAt);
+}
+
+export function removeLane(state, index) {
+  state.labels.splice(index, 1);
+  const last = state.labels.length - 1;
+  const shift = lane => Math.min(lane > index ? lane - 1 : lane, last);
+  state.events = state.events
+    .filter(e => !(e.kind === 'pluck' && e.lane === index))
+    .map(e => (e.kind === 'pluck'
+      ? { ...e, lane: shift(e.lane) }
+      : { ...e, lane: shift(e.from), from: shift(e.from), to: shift(e.to) }));
+}
+
+export function setLength(state, length) {
+  state.length = length;
+  state.events = state.events
+    .filter(e => e.at < length - EPS)
+    .map(e => ({ ...e, dur: Math.min(e.dur, length - e.at) }));
+}
+
+/*
+ * The single layer of the basic editor: one row per lane, labels supplied by the dialog.
+ * ctx: { state(), labelFor(index) }
+ */
+export function basicLayer(api, ctx) {
+  const { cursor, edit } = api;
+  const laneIndex = () => Number(cursor.row.slice(4));
+  const strumAt = (lane, at) => ctx.state().events.find(e => {
+    if (e.kind !== 'strum' || !covers(e, at)) return false;
+    const [lo, hi] = span(e);
+    return lane >= lo && lane <= hi;
+  });
+  const pluckAt = (lane, at) => ctx.state().events.find(e => e.kind === 'pluck' && e.lane === lane && covers(e, at));
+  const eventAt = (lane, at) => pluckAt(lane, at) ?? strumAt(lane, at);
+
+  const last = () => ctx.state().labels.length - 1;
+  const fullStrum = down => (down ? [0, last(), 'down'] : [last(), 0, 'up']);
+
+  const pluckHere = (at, dur, lanes) => edit(s => lanes.forEach(lane => putPluck(s, at, dur, lane)));
+
+  return [{
+    id: 'basic',
+    label: 'Lanes',
+    strums: true,
+    rows: () => ctx.state().labels.map((_, i) => ({ key: `lane${i}`, label: ctx.labelFor(i) })),
+    render() {
+      for (const event of ctx.state().events) {
+        if (event.kind === 'pluck') {
+          api.lane(`lane${event.lane}`)?.append(tag(api.noteEl(event, '•'), `p${event.lane}`, event.at));
+        } else {
+          const [lo, hi] = span(event);
+          api.lane(`lane${lo}`)?.append(tag(api.strumEl(event.at, event.dur, strumDirection(event), hi - lo + 1, event.soft), 'strum', event.at));
+        }
+      }
+    },
+    items: () => ctx.state().events.map(event => {
+      if (event.kind === 'pluck') return { slot: `p${event.lane}`, at: event.at, dur: event.dur, rows: [`lane${event.lane}`], lane: event.lane };
+      const [lo, hi] = span(event);
+      return { slot: 'strum', at: event.at, dur: event.dur, rows: Array.from({ length: hi - lo + 1 }, (_, i) => `lane${lo + i}`) };
+    }),
+    move: (items, delta) => s => {
+      for (const event of items.map(item => findEvent(s, item))) if (event) event.at += delta;
+      s.events.sort(byAt);
+    },
+    remove: items => s => removeEvents(s, items),
+    copy: item => {
+      const { at, ...rest } = findEvent(ctx.state(), item);
+      return structuredClone(rest);
+    },
+    paste: (entries, replaced) => s => {
+      removeEvents(s, replaced);
+      for (const entry of entries) s.events.push({ ...structuredClone(entry.data), at: entry.at });
+      s.events.sort(byAt);
+    },
+    snap: (row, at) => eventAt(Number(row.slice(4)), at)?.at ?? at,
+    noteToken(key) {
+      if (key === ' ') return laneIndex();
+      return Object.hasOwn(NOTE_KEYS, key) && NOTE_KEYS[key] <= last() ? NOTE_KEYS[key] : undefined;
+    },
+    commit(tokens, at, dur) {
+      edit(s => tokens.forEach(lane => putPluck(s, at, dur, lane)));
+    },
+    key(e, key) {
+      const at = cursor.at;
+      const dur = api.clampDur(e.shiftKey ? 1 : prefs.dur);
+      if (key === 'v' || key === 'r') {
+        e.preventDefault();
+        const [from, to, dir] = fullStrum(key === 'v');
+        edit(s => putStrum(s, at, dur, from, to, dir, prefs.soft));
+        api.advance(dur);
+      } else if (key === 'x') {
+        e.preventDefault();
+        pluckHere(at, dur, [laneIndex()]);
+        api.advance(dur);
+      } else if (key === '-') {
+        e.preventDefault();
+        edit(s => {
+          for (const event of s.events) {
+            if (Math.abs(event.at + event.dur - at) < EPS) event.dur = Math.min(event.dur + prefs.dur, s.length - event.at);
+          }
+        });
+        api.advance(prefs.dur);
+      } else if (key === 'Enter') {
+        e.preventDefault();
+        api.advance(prefs.dur);
+      } else if (key === 'Delete' || key === 'Backspace') {
+        e.preventDefault();
+        const target = eventAt(laneIndex(), at);
+        if (target) edit(s => { s.events = s.events.filter(x => !isTarget(x, target)); });
+      }
+    },
+    menu(row, at) {
+      const lane = Number(row.slice(4));
+      const strum = strumAt(lane, at);
+      if (strum) {
+        const count = last() + 1;
+        return [
+          {
+            label: strum.soft ? 'Make harsh' : 'Make soft',
+            onSelect: () => edit(s => {
+              const target = s.events.find(x => isTarget(x, strum));
+              if (target.soft) delete target.soft;
+              else target.soft = true;
+            }),
+          },
+          {
+            label: 'Lanes',
+            fields: [{ label: 'Start', value: strum.from + 1 }, { label: 'Stop', value: strum.to + 1 }],
+            onApply: values => {
+              const [from, to] = values.map(v => Number(v) - 1);
+              if (!values.every(v => /^\d+$/.test(v)) || from < 0 || to < 0 || from >= count || to >= count) return;
+              edit(s => {
+                const target = s.events.find(x => x.kind === 'strum' && sameAt(x, strum.at));
+                target.from = from;
+                target.to = to;
+                target.lane = from;
+                if (from !== to) target.dir = from < to ? 'down' : 'up';
+              });
+            },
+          },
+          { label: 'Delete strum', onSelect: () => edit(s => { s.events = s.events.filter(x => !isTarget(x, strum)); }) },
+        ];
+      }
+      const pluck = pluckAt(lane, at);
+      return pluck ? [{
+        label: 'Delete note',
+        onSelect: () => edit(s => { s.events = s.events.filter(x => !isTarget(x, pluck)); }),
+      }] : [];
+    },
+  }];
+}

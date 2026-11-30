@@ -2,7 +2,12 @@ import { h } from '../ui/dom.js';
 import { collapsible } from '../ui/collapse.js';
 import { confirmModal, iconButton, notice } from '../ui/forms.js';
 import { chordDiagram } from '../diagram.js';
-import { basicDialog, chordDialog, progressionDialog } from './library-dialogs.js';
+import { CHORD_CATALOG, searchChords } from '../chord-catalog.js';
+import { compareChords, compareNames, defaultBasics } from '../model.js';
+import { formatVariables } from './lane-label.js';
+import { input } from '../ui/forms.js';
+import { basicDialog } from './basic-dialog.js';
+import { chordDialog, progressionDialog } from './library-dialogs.js';
 
 const upsert = (list, item) => {
   const i = list.findIndex(x => x.id === item.id);
@@ -14,7 +19,7 @@ const button = (label, onclick, className = 'btn btn-small', focusKey) => h('but
 
 
 function basicSummary(basic) {
-  const params = basic.params.length ? `(${basic.params.join(', ')})` : '';
+  const params = basic.params.length ? `(${formatVariables(basic)})` : '';
   return `${basic.length} beats${params ? `, ${params}` : ''}`;
 }
 
@@ -24,6 +29,7 @@ function basicSummary(basic) {
  * ctx.usages(kind, id) -> string[]
  * ctx.itemActions?.(kind, item) -> element[]
  * ctx.sectionActions?.(kind) -> element[]
+ * ctx.extraChords?.() -> chords that searching may offer besides the built-in ones
  * ctx.expanded -> start with every section open
  * ctx.removeLabel, ctx.removeScope -> wording of the remove action
  */
@@ -64,7 +70,7 @@ export function mountLibraryPanels(host, ctx) {
         chordDiagram(chord)),
       actions('chord', chord, () => chordDialog({
         chord,
-        onSave: saved => ctx.change(data => upsert(data.chords, saved)),
+        onSave: saved => ctx.change(data => putChord(data, saved)),
       })));
   }
 
@@ -78,52 +84,143 @@ export function mountLibraryPanels(host, ctx) {
       actions('progression', progression, () => progressionDialog({
         progression,
         chords,
-        onSave: saved => ctx.change(data => upsert(data.progressions, saved)),
+        library: ctx.extraChords,
+        onSave: putProgression,
       })));
   }
 
+  /* The default basics are always listed; they join the list once added */
+  const basicsToShow = () => {
+    const own = ctx.read().basics;
+    return [...own, ...defaultBasics().filter(basic => !own.some(b => b.id === basic.id))].sort(compareNames);
+  };
+
   function basicItem(basic) {
-    return h('div', { class: 'item' },
+    const added = ctx.read().basics.some(b => b.id === basic.id);
+    return h('div', { class: 'item basic-item' },
       h('div', { class: 'item-main' },
         h('div', { class: 'item-name' }, basic.name),
         h('div', { class: 'item-meta' }, basicSummary(basic))),
-      actions('basic', basic, () => basicDialog({
-        basic,
-        onSave: saved => ctx.change(data => upsert(data.basics, saved)),
-      })));
+      added
+        ? actions('basic', basic, () => basicDialog({
+          basic,
+          onSave: saved => ctx.change(data => putBasic(data, saved)),
+        }))
+        : h('div', { class: 'item-actions' }, h('button', {
+          class: 'btn btn-small', type: 'button', 'data-focus-key': `found:${basic.id}`,
+          onclick: () => ctx.change(data => putBasic(data, structuredClone(basic))),
+        }, 'Add')));
   }
 
-  function define(kind, label, key, render, create) {
+  /* Searching also covers what is not in this list yet; Enter adds the first match */
+  const SEARCH_LIMIT = 24;
+
+  function searchBlock({ kind, key, placeholder, noun, search, renderHit, put, toItem = structuredClone }) {
+    const box = input({ type: 'search', placeholder, 'aria-label': `Search ${noun}`, 'data-focus-key': `search:${kind}` });
+    const results = h('div', {});
+    const have = () => new Set(ctx.read()[key].map(item => item.id));
+    const add = hit => ctx.change(data => put(data, toItem(hit)));
+
+    function renderResults() {
+      const query = box.value.trim();
+      if (!query) {
+        results.replaceChildren();
+        return;
+      }
+      const present = have();
+      const hits = search(query);
+      results.replaceChildren(
+        hits.length
+          ? h('div', { class: `item-grid item-grid-${kind} search-results` }, hits.slice(0, SEARCH_LIMIT).map(hit => h('div', { class: `item ${kind}-item` },
+            renderHit(hit),
+            h('div', { class: 'item-actions' }, present.has(hit.id)
+              ? h('span', { class: 'item-meta' }, 'Added')
+              : h('button', {
+                class: 'btn btn-small', type: 'button', 'data-focus-key': `found:${hit.id}`, onclick: () => add(hit),
+              }, 'Add')))))
+          : h('p', { class: 'item-meta' }, `No ${noun} match.`),
+        ...(hits.length > SEARCH_LIMIT ? [h('p', { class: 'item-meta' }, 'Keep typing to narrow the results.')] : []));
+    }
+
+    box.addEventListener('input', renderResults);
+    box.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && box.value) {
+        e.preventDefault();
+        e.stopPropagation();
+        box.value = '';
+        renderResults();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        const present = have();
+        const first = search(box.value.trim()).find(hit => !present.has(hit.id));
+        if (!first) return;
+        box.value = '';
+        add(first);
+      }
+    });
+    return { box, results, renderResults };
+  }
+
+  const putChord = (data, chord) => {
+    upsert(data.chords, chord);
+    data.chords.sort(compareChords);
+  };
+
+  const putBasic = (data, basic) => {
+    upsert(data.basics, basic);
+    data.basics.sort(compareNames);
+  };
+
+  /* Chords picked from the library or the defaults come along with the progression */
+  const putProgression = (saved, pulled = []) => ctx.change(data => {
+    pulled.forEach(chord => putChord(data, chord));
+    upsert(data.progressions, saved);
+  });
+
+  const chordSearch = searchBlock({
+    kind: 'chord',
+    key: 'chords',
+    noun: 'chords',
+    placeholder: 'Search chords, e.g. F#m7',
+    search: query => {
+      const pool = new Map();
+      for (const chord of [...CHORD_CATALOG, ...(ctx.extraChords?.() ?? []), ...ctx.read().chords]) pool.set(chord.id, chord);
+      return searchChords(query, [...pool.values()]);
+    },
+    put: putChord,
+    toItem: ({ id, name, frets, root }) => ({ id, name, frets: [...frets], root }),
+    renderHit: chord => h('div', { class: 'item-main' },
+      h('div', { class: 'item-name' }, chord.name),
+      chordDiagram(chord)),
+  });
+  function define(kind, label, key, render, create, search) {
     const list = h('div', { class: `item-grid item-grid-${kind}` });
-    const toolbar = h('div', { class: 'section-tools' });
-    const section = collapsible({ label, body: h('div', {}, toolbar, list), collapsed: !ctx.expanded });
+    const actions = h('span', { class: 'section-actions' });
+    const toolbar = h('div', { class: 'section-tools' },
+      button(`New ${kind}`, create, 'btn btn-small btn-primary', `add:${kind}`),
+      search?.box, actions);
+    const section = collapsible({ label, body: h('div', {}, toolbar, search?.results, list), collapsed: !ctx.expanded });
     host.append(section.el);
-    sections[kind] = { list, toolbar, key, render, create };
+    sections[kind] = { list, actions, key, render, search };
   }
 
   define('chord', 'chords', 'chords', chordItem, () => chordDialog({
-    onSave: saved => ctx.change(data => upsert(data.chords, saved)),
+    onSave: saved => ctx.change(data => putChord(data, saved)),
+  }), chordSearch);
+  define('progression', 'progressions', 'progressions', progressionItem, () => progressionDialog({
+    chords: ctx.read().chords,
+    library: ctx.extraChords,
+    onSave: putProgression,
   }));
-  define('progression', 'progressions', 'progressions', progressionItem, () => {
-    const { chords } = ctx.read();
-    if (!chords.length) {
-      notice('No chords yet', 'Add a chord first.');
-      return;
-    }
-    progressionDialog({ chords, onSave: saved => ctx.change(data => upsert(data.progressions, saved)) });
-  });
-  define('basic', 'basics', 'basics', basicItem, () => basicDialog({
-    onSave: saved => ctx.change(data => upsert(data.basics, saved)),
-  }));
+  define('basic', 'basics', 'basics', basicItem, () => basicDialog({ onSave: saved => ctx.change(data => putBasic(data, saved)) }));
 
   function render() {
     const focused = host.contains(document.activeElement) ? document.activeElement.dataset.focusKey : null;
     const data = ctx.read();
     for (const [kind, section] of Object.entries(sections)) {
-      section.list.replaceChildren(...data[section.key].map(section.render));
-      section.toolbar.replaceChildren(
-        button('Add', section.create, 'btn btn-small btn-primary', `add:${kind}`),
-        ...(ctx.sectionActions?.(kind) ?? []));
+      section.list.replaceChildren(...(section.key === 'basics' ? basicsToShow() : data[section.key]).map(section.render));
+      section.actions.replaceChildren(...(ctx.sectionActions?.(kind) ?? []));
+      section.search?.renderResults();
     }
     if (focused) host.querySelector(`[data-focus-key="${focused}"]`)?.focus({ preventScroll: true });
   }

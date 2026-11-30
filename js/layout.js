@@ -1,4 +1,4 @@
-import { beatsPerBar, resolvePart } from './model.js';
+import { beatsPerBar, partBars, resolvePart } from './model.js';
 
 const EPS = 1e-9;
 const LINK_LABELS = { hammer: 'H', pull: 'P', slide: 'S' };
@@ -38,7 +38,7 @@ export function layoutPart(tab, part) {
   const groupLength = denominator >= 8 ? (beats % 3 === 0 ? 3 : 2) : 1;
   const groupOf = at => Math.floor(at / groupLength + EPS);
 
-  const bars = Array.from({ length: part.bars }, () => ({
+  const bars = Array.from({ length: partBars(tab, part) }, () => ({
     chords: [], marks: [], arcs: [], strums: [],
     stems: [], beams: [], flags: [],
     melody: [], melodyTies: [], dashes: [], underlines: [], lyrics: [],
@@ -80,7 +80,7 @@ export function layoutPart(tab, part) {
     });
   }
 
-  /* Marks on the staff: x = chord tone, number = explicit fret, circled x = mute */
+  /* Marks on the staff: x = chord tone, number = explicit fret */
   const unique = new Map();
   for (const note of notes) {
     const k = key(note.string, note.at);
@@ -91,9 +91,9 @@ export function layoutPart(tab, part) {
   const strumGroups = new Map();
   const plain = [];
   for (const note of unique.values()) {
-    if (!note.strum || note.mute) { plain.push(note); continue; }
+    if (!note.strum) { plain.push(note); continue; }
     const id = `${note.at}@${note.strum}`;
-    if (!strumGroups.has(id)) strumGroups.set(id, { at: note.at, dir: note.strum, notes: [] });
+    if (!strumGroups.has(id)) strumGroups.set(id, { at: note.at, dir: note.strum, soft: !!note.soft, notes: [] });
     strumGroups.get(id).notes.push(note);
   }
   for (const group of strumGroups.values()) {
@@ -102,7 +102,7 @@ export function layoutPart(tab, part) {
     const to = Math.max(...rows);
     const spot = locate(group.at);
     if (to > from) {
-      if (spot) bars[spot.bar].strums.push({ ratio: spot.ratio, from, to, dir: group.dir });
+      if (spot) bars[spot.bar].strums.push({ ratio: spot.ratio, from, to, dir: group.dir, soft: group.soft });
     } else {
       plain.push(...group.notes);
     }
@@ -115,9 +115,7 @@ export function layoutPart(tab, part) {
     const k = key(note.string, note.at);
     let kind = 'x';
     let text = '';
-    if (note.mute) {
-      kind = 'mute';
-    } else if (note.explicit || numeric.has(k)) {
+    if (note.explicit || numeric.has(k)) {
       kind = 'fret';
       text = note.fret == null ? '?' : `${note.fret}${suffixes.get(k) ?? ''}`;
     }

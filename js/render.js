@@ -104,7 +104,7 @@ function renderStaff(bar, signature) {
     bar.flags.map(f => at('flag', { r: f.ratio, lvl: f.level })),
     bar.arcs.map(a => at(`tab-arc${edgeClass(a.edge)}`, { r1: a.r1, r2: a.r2, i: a.string },
       a.label && h('span', { class: 'tab-arc-label' }, a.label))),
-    bar.strums.map(s => at(`tab-strum ${s.dir}`, { r: s.ratio, from: s.from, to: s.to })),
+    bar.strums.map(s => at(`tab-strum ${s.dir}${s.soft ? ' soft' : ''}`, { r: s.ratio, from: s.from, to: s.to })),
     bar.marks.map(m => at(`tab-mark ${m.kind}`, { r: m.ratio, i: m.string }, m.kind === 'fret' && m.text)),
     signature && renderSignature(signature));
 }
