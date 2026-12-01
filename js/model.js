@@ -9,7 +9,7 @@ export function strumStrings(note, strings) {
   const hi = Math.max(note.from, note.to);
   return strings.filter(s => s >= lo && s <= hi);
 }
-export const PART_KINDS = ['intro', 'verse', 'pre-chorus', 'chorus', 'bridge', 'interlude', 'outro', 'other'];
+export const PART_KINDS = ['intro', 'verse', 'pre-chorus', 'chorus', 'post-chorus', 'bridge', 'interlude', 'outro', 'other'];
 export const DEFAULT_TUNING = ['E', 'B', 'G', 'D', 'A', 'E'];
 
 const EPS = 1e-9;
@@ -158,11 +158,11 @@ export function expandBasic({ basic, args, chord, start, dur }) {
   }
 
   const unplayed = new Set();
-  const play = (strings, at, length, strum, soft) => {
+  const play = (strings, at, length, strum, soft, arp) => {
     for (const string of strings) {
       const fret = chord.frets[string - 1];
       if (fret == null) { unplayed.add(string); continue; }
-      notes.push({ at, dur: length, string, fret, generated: true, ...(strum && { strum }), ...(soft && { soft }) });
+      notes.push({ at, dur: length, string, fret, generated: true, ...(strum && { strum }), ...(soft && { soft }), ...(arp && { arp }) });
     }
   };
 
@@ -175,7 +175,7 @@ export function expandBasic({ basic, args, chord, start, dur }) {
       } else {
         const strings = [...new Set(laneRange(event.from, event.to)
           .flatMap(i => resolveLane(basic.lanes[i], chord, bindings)))];
-        play(strings, at, event.dur, strumDirection(event), event.soft);
+        play(strings, at, event.dur, strumDirection(event), event.soft, event.arp);
       }
     }
   }
@@ -238,7 +238,7 @@ export function resolvePart(tab, part) {
     if (note.strum) {
       if (!chord) { warn('A strum needs a chord above it.', note.at); continue; }
       for (const played of strumStrings(note, STRINGS).filter(s => isPlayed(chord, s))) {
-        notes.push({ at: note.at, dur: note.dur, string: played, fret: chord.frets[played - 1], generated: false, explicit: false, strum: note.strum, ...(note.soft && { soft: true }) });
+        notes.push({ at: note.at, dur: note.dur, string: played, fret: chord.frets[played - 1], generated: false, explicit: false, strum: note.strum, ...(note.soft && { soft: true }), ...(note.arp && { arp: true }) });
       }
       continue;
     }

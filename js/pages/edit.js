@@ -63,7 +63,7 @@ async function start() {
 
 function mount(tab) {
   const store = createStore(tab);
-  const ctx = { store, collapsed: new Set(), libraryChords: () => getLibrary().chords };
+  const ctx = { store, collapsed: new Set(), libraryChords: () => getLibrary().chords, libraryBasics: () => getLibrary().basics };
 
   /* ── Top bar ── */
 

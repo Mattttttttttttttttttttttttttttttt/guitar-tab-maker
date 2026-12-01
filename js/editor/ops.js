@@ -1,8 +1,8 @@
-import { chordAt, compareChords, uid } from '../model.js';
+import { chordAt, compareChords, compareNames, uid } from '../model.js';
 
 const EPS = 1e-9;
 export const STEP = 0.25;
-const NUMBERED_KINDS = ['verse', 'chorus', 'pre-chorus', 'bridge'];
+const NUMBERED_KINDS = ['verse', 'chorus', 'pre-chorus', 'post-chorus', 'bridge'];
 
 const same = (a, b) => Math.abs(a - b) < EPS;
 const byAt = (a, b) => a.at - b.at;
@@ -29,9 +29,9 @@ export function putRest(tab, part, at, dur) {
   part.notes.sort(byAt);
 }
 
-export function putStrum(tab, part, at, dur, strum, soft) {
+export function putStrum(tab, part, at, dur, strum, soft, arp) {
   removeNotes(tab, part, at, null);
-  part.notes.push({ at, dur, strum, ...(soft && { soft }) });
+  part.notes.push({ at, dur, strum, ...(soft && { soft }), ...(arp && { arp }) });
   part.notes.sort(byAt);
 }
 
@@ -147,17 +147,19 @@ export function pullChord(tab, chord) {
   tab.chords.sort(compareChords);
 }
 
+/* Bring a basic from the library or the defaults into a tab */
+export function pullBasic(tab, basic) {
+  if (tab.basics.some(b => b.id === basic.id)) return;
+  tab.basics.push(basic);
+  tab.basics.sort(compareNames);
+}
+
 /* ── Parts ── */
 
 export function newPart(tab, kind) {
   const count = tab.parts.filter(p => p.kind === kind).length;
   const number = NUMBERED_KINDS.includes(kind) || count ? count + 1 : null;
   return { id: uid('part'), kind, number, chords: [], notes: [], techniques: [], melody: [], lyrics: [] };
-}
-
-export function onsets(part, generatedNotes) {
-  const all = [...part.notes.filter(n => !n.omit), ...generatedNotes, ...part.melody, ...part.lyrics].map(i => i.at);
-  return [...new Set(all)].sort((a, b) => a - b);
 }
 
 /* ── Selections: moving, copying and replacing items by their slot and start ── */
@@ -172,6 +174,20 @@ export const slotOf = (tab, part, note) => {
 const findNote = (tab, part, item) => part.notes.find(n => !n.omit && same(n.at, item.at) && slotOf(tab, part, n) === item.slot);
 const stringOfSlot = slot => Number(slot.slice(1));
 const generatedNote = (item, at = item.at) => ({ at, dur: item.dur, string: stringOfSlot(item.slot) });
+const generatedNotes = item => (item.strings ?? [stringOfSlot(item.slot)]).map(string => ({ at: item.at, dur: item.dur, string }));
+
+/* A strum a basic generated becomes a typed strum once it is moved or copied */
+function strumFromGenerated(item, at = item.at) {
+  const lo = Math.min(...item.strings);
+  const hi = Math.max(...item.strings);
+  const down = item.strum === 'down';
+  return {
+    at, dur: item.dur, strum: item.strum,
+    ...(item.soft && { soft: true }),
+    ...(item.arp && { arp: true }),
+    ...(lo === 1 && hi === 6 ? {} : { from: down ? hi : lo, to: down ? lo : hi }),
+  };
+}
 
 export function removeItems(tab, part, items) {
   const doomed = new Set();
@@ -179,7 +195,7 @@ export function removeItems(tab, part, items) {
   for (const item of items) {
     const note = findNote(tab, part, item);
     if (note) doomed.add(note);
-    else generated.push(generatedNote(item));
+    else generated.push(...generatedNotes(item));
   }
   part.techniques = part.techniques.filter(t => !items.some(i => i.slot === `s${t.string}` && same(t.at, i.at)));
   part.notes = part.notes.filter(n => !doomed.has(n));
@@ -205,8 +221,12 @@ export function moveItems(tab, part, items, delta, settle = true) {
   for (const { note } of found) if (note) note.at += delta;
   for (const technique of techniques) technique.at += delta;
   if (settle) found.forEach(({ note }, i) => { if (note && frets[i] != null) settleFret(tab, part, note, frets[i]); });
-  omitGenerated(part, generated.map(item => generatedNote(item)));
+  omitGenerated(part, generated.flatMap(generatedNotes));
   for (const item of generated) {
+    if (item.strings) {
+      part.notes.push(strumFromGenerated(item, item.at + delta));
+      continue;
+    }
     const note = generatedNote(item, item.at + delta);
     if (settle) settleFret(tab, part, note, item.fret);
     part.notes.push(note);
@@ -216,6 +236,10 @@ export function moveItems(tab, part, items, delta, settle = true) {
 
 export function copyItem(tab, part, item) {
   const note = findNote(tab, part, item);
+  if (!note && item.strings) {
+    const { at, ...strum } = strumFromGenerated(item);
+    return strum;
+  }
   if (!note) return { dur: item.dur, string: stringOfSlot(item.slot), ...(item.fret != null && { fret: item.fret }) };
   const { at, ...rest } = note;
   const fret = isPluck(note) ? fretOf(tab, part, note) : null;

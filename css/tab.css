@@ -48,7 +48,7 @@
   position: absolute;
   left: calc(var(--pad-l) + var(--w) * var(--r));
 }
-.tab-arc, .jp-tie, .beam, .jp-line {
+.tab-arc, .jp-tie, .beam, .jp-line, .rhythm-tie {
   position: absolute;
   left: calc(var(--pad-l) + var(--w) * var(--r1));
   width: calc(var(--w) * (var(--r2) - var(--r1)));
@@ -210,6 +210,34 @@
 .tab-strum.soft::after { left: -4.5px; }
 .tab-strum.soft.down::after { clip-path: path(evenodd, 'M0 0 L9 0 L4.5 9 Z M2.3 1.7 L6.7 1.7 L4.5 5.9 Z'); }
 .tab-strum.soft.up::after { clip-path: path(evenodd, 'M4.5 0 L9 9 L0 9 Z M4.5 3.1 L6.7 7.3 L2.3 7.3 Z'); }
+
+/* Arpeggios: a wavy line with the arrowhead */
+.tab-strum.arp {
+  --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M4 0Q7.5 2 4 4T4 8' fill='none' stroke='black' stroke-width='1.4'/%3E%3C/svg%3E");
+  margin-left: 0;
+  border-left: 0;
+}
+.tab-strum.arp::before {
+  content: '';
+  position: absolute;
+  left: -4px;
+  width: 8px;
+  background: var(--ink);
+  -webkit-mask: var(--wave) repeat-y 0 0 / 8px 8px;
+  mask: var(--wave) repeat-y 0 0 / 8px 8px;
+}
+.tab-strum.arp.down::before { top: 0; bottom: 9px; }
+.tab-strum.arp.up::before { top: 9px; bottom: 0; }
+.tab-strum.arp::after { left: -4.5px; }
+
+/* A slur under the rhythm stems joining the two halves of a note cut at a beat */
+.rhythm-tie {
+  top: -16px;
+  height: 7px;
+  border: 1px solid var(--ink);
+  border-bottom: 0;
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+}
 
 /* ── Rhythm stems ── */
 .stem {

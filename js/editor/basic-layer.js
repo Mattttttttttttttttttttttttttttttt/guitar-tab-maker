@@ -23,9 +23,9 @@ export function putPluck(state, at, dur, lane) {
   state.events.sort(byAt);
 }
 
-export function putStrum(state, at, dur, from, to, dir, soft) {
+export function putStrum(state, at, dur, from, to, dir, soft, arp) {
   state.events = state.events.filter(e => !sameAt(e, at));
-  state.events.push({ at, dur, lane: from, kind: 'strum', from, to, dir, ...(soft && { soft }) });
+  state.events.push({ at, dur, lane: from, kind: 'strum', from, to, dir, ...(soft && { soft }), ...(arp && { arp }) });
   state.events.sort(byAt);
 }
 
@@ -78,7 +78,7 @@ export function basicLayer(api, ctx) {
           api.lane(`lane${event.lane}`)?.append(tag(api.noteEl(event, '•'), `p${event.lane}`, event.at));
         } else {
           const [lo, hi] = span(event);
-          api.lane(`lane${lo}`)?.append(tag(api.strumEl(event.at, event.dur, strumDirection(event), hi - lo + 1, event.soft), 'strum', event.at));
+          api.lane(`lane${lo}`)?.append(tag(api.strumEl(event.at, event.dur, strumDirection(event), hi - lo + 1, event.soft, event.arp), 'strum', event.at));
         }
       }
     },
@@ -116,6 +116,11 @@ export function basicLayer(api, ctx) {
         e.preventDefault();
         const [from, to, dir] = fullStrum(key === 'v');
         edit(s => putStrum(s, at, dur, from, to, dir, prefs.soft));
+        api.advance(dur);
+      } else if (key === 'e' || key === 't') {
+        e.preventDefault();
+        const [from, to, dir] = fullStrum(key === 't');
+        edit(s => putStrum(s, at, dur, from, to, dir, false, true));
         api.advance(dur);
       } else if (key === 'x') {
         e.preventDefault();

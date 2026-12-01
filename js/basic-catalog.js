@@ -92,7 +92,7 @@ export const BASIC_CATALOG = [
     name: "hS",
     params: [],
     length: 4,
-    lanes: [{ of: ["R"] }],
+    lanes: [{ of: [{ range: ["R", 1] }] }],
     events: [
       { at: 0, dur: 1, lane: 0, kind: "strum", from: 0, to: 0, dir: "up" },
       { at: 1, dur: 0.5, lane: 0, kind: "strum", from: 0, to: 0, dir: "up" },

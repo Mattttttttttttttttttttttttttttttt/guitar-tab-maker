@@ -57,7 +57,7 @@ let clipboard = null;  /* [{ layer, slot, rows, rel, dur, data }] */
  *
  * config: { id, cursor, ariaLabel, length(), perBar(), marks(), edit(mutate, options),
  *           layers(api), labelPx?, help?(layerId), extras?: [elements],
- *           sync?() refreshes whatever replaced this grid after an edit }
+ *           sync?() refreshes whatever replaced this grid after an edit, openChord?() the chord-here dialog }
  */
 export function createGrid(config) {
   const { cursor, length, perBar, labelPx = LABEL_PX } = config;
@@ -69,22 +69,36 @@ export function createGrid(config) {
   const lastAt = () => length() - STEP;
   const clampAt = at => Math.max(0, Math.min(snap(at), lastAt()));
 
-  /* Columns are a step wide unless a layer needs more room */
+  /* Columns are a step wide. A beat that needs more room is stretched as a whole, so its notes stay in proportion */
   let offsets = [0];
 
   function fitColumns() {
     const steps = Math.max(1, Math.round(length() / STEP));
-    const widths = Array(steps).fill(STEP_PX);
+    const perBeat = Math.round(1 / STEP);
+    const scales = Array(Math.ceil(steps / perBeat)).fill(1);
+    const beatPx = beat => STEP_PX * perBeat * scales[beat];
+    const spanPx = (at, to) => {
+      let total = 0;
+      for (let beat = Math.floor(at + EPS); beat < to - EPS; beat++) {
+        total += (Math.min(to, beat + 1) - Math.max(at, beat)) * beatPx(beat);
+      }
+      return total;
+    };
+
     for (const layer of layers) {
       for (const need of layer.fit?.() ?? []) {
-        const from = Math.round(need.at / STEP);
-        const to = Math.min(steps, Math.round(need.to / STEP));
-        if (from >= steps || to <= from) continue;
-        const have = widths.slice(from, to).reduce((sum, w) => sum + w, 0);
-        if (have < need.width) widths[from] += need.width - have;
+        const to = Math.min(need.to, steps * STEP);
+        const beat = Math.floor(need.at + EPS);
+        const have = spanPx(need.at, to);
+        if (to <= need.at || beat >= scales.length || have >= need.width) continue;
+        const unscaled = (Math.min(to, beat + 1) - need.at) * STEP_PX * perBeat;
+        const others = have - unscaled * scales[beat];
+        scales[beat] = Math.max(scales[beat], (need.width - others) / unscaled);
       }
     }
-    offsets = widths.reduce((acc, w) => [...acc, acc.at(-1) + w], [0]);
+
+    offsets = [0];
+    for (let i = 0; i < steps; i++) offsets.push(offsets[i] + STEP_PX * scales[Math.floor(i / perBeat)]);
   }
 
   const x = at => {
@@ -126,10 +140,10 @@ export function createGrid(config) {
       class: `pe-item pe-note ${extra}`,
       style: span(note.at, note.dur, 16),
     }, text, mark && h('span', { class: 'pe-mark' }, mark)),
-    strumEl: (at, dur, dir, rows, soft) => h('div', {
-      class: `pe-item pe-strum ${dir}${soft ? ' soft' : ''}`,
+    strumEl: (at, dur, dir, rows, soft, arp) => h('div', {
+      class: `pe-item pe-strum ${dir}${soft ? ' soft' : ''}${arp ? ' arp' : ''}`,
       style: `${span(at, dur, 16)};--rows:${rows}`,
-    }, dir === 'down' ? '↓' : '↑'),
+    }, arp ? (dir === 'down' ? '↡' : '↟') : dir === 'down' ? '↓' : '↑'),
     lane: key => laneEls[key],
     clampDur: dur => Math.max(STEP, Math.min(dur, length() - cursor.at)),
     dur: () => prefs.dur,
@@ -328,6 +342,14 @@ export function createGrid(config) {
     return true;
   }
 
+  function deleteSelection() {
+    const groups = byLayer(selectedItems());
+    if (!groups.length) return false;
+    edit((...args) => groups.forEach(([layer, group]) => layer.remove(group)(...args)));
+    config.sync?.();
+    return true;
+  }
+
   function pasteAtCursor() {
     if (!clipboard) return false;
     const keys = rowKeys();
@@ -451,6 +473,11 @@ export function createGrid(config) {
     }
     if (e.target.closest('button, a') && (e.key === 'Enter' || e.key === ' ')) return;
 
+    if ((key === 'Delete' || key === 'Backspace') && cursor.selection && deleteSelection()) {
+      e.preventDefault();
+      return;
+    }
+
     if (key === 'Escape' && (drag?.moving || cursor.selection)) {
       e.preventDefault();
       e.stopPropagation();
@@ -488,6 +515,10 @@ export function createGrid(config) {
           return true;
         }
         case 'f': toggleDur(); return true;
+        case 'c':
+          if (e.shiftKey || !config.openChord || layer.id === 'lyrics') return false;
+          config.openChord();
+          return true;
         case 's': if (!layer.strums) return false; toggleStrum(); return true;
         default: return false;
       }

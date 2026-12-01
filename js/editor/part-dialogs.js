@@ -2,6 +2,7 @@ import { h } from '../ui/dom.js';
 import { field, formModal, input, notice, select } from '../ui/forms.js';
 import { openModal } from '../ui/modal.js';
 import { PART_KINDS, STRINGS, beatsPerBar, clone, partLabel, uid } from '../model.js';
+import { basicInput } from './basic-input.js';
 import { chordInput } from './chord-input.js';
 import { chordEventAt, putChordEvent } from './ops.js';
 
@@ -24,26 +25,38 @@ function argPickers(basic, current = []) {
   return { el: host, read: () => groups.map(boxes => boxes.filter(b => b.box.checked).map(b => b.atom)) };
 }
 
-function basicPicker(basics, selected, currentArgs) {
-  const options = [{ value: '', label: 'None, label only' }, ...basics.map(b => ({ value: b.id, label: b.name }))];
-  const choice = select(options, selected ?? '', { 'aria-label': 'Basic' });
+/* Search for a basic by name; the string pickers follow the basic that matches */
+function basicPicker({ own, library }, selectedId, currentArgs) {
+  const selected = own().find(b => b.id === selectedId) ?? null;
   const slot = h('div', {});
   let pickers = argPickers(null);
-  const refresh = args => {
-    pickers = argPickers(basics.find(b => b.id === choice.value), args);
+  let shown = null;
+  const show = (basic, args) => {
+    if ((basic?.id ?? null) === shown && !args) return;
+    shown = basic?.id ?? null;
+    pickers = argPickers(basic, args);
     slot.replaceChildren(pickers.el);
   };
-  choice.addEventListener('change', () => refresh());
-  refresh(currentArgs);
+  const name = basicInput({
+    own, library, value: selected?.name ?? '', 'aria-label': 'Basic',
+    placeholder: 'Search basics, or leave empty for label only', onResolve: basic => show(basic),
+  });
+  show(selected, currentArgs);
   return {
-    el: h('div', {}, field('Basic', choice), slot),
-    read: () => (choice.value ? { id: choice.value, args: pickers.read() } : null),
+    el: h('div', {}, field('Basic', name.el), slot),
+    field: name.field,
+    /* { basic: { id, args } | null, pull } or { error } */
+    read() {
+      const chosen = name.read();
+      if (chosen.error || !chosen.basic) return chosen;
+      return { basic: { id: chosen.basic.id, args: pickers.read() }, pull: chosen.pull };
+    },
   };
 }
 
 /* ── One chord event ── */
 
-export function chordEventDialog({ tab, library, part, at, onApply }) {
+export function chordEventDialog({ tab, library, libraryBasics, part, at, onApply }) {
   const existing = chordEventAt(part, at);
   const perBar = beatsPerBar(part.timeSignature || tab.timeSignature);
   const next = part.chords.filter(e => e.at > at).sort((a, b) => a.at - b.at)[0];
@@ -57,7 +70,7 @@ export function chordEventDialog({ tab, library, part, at, onApply }) {
     'aria-label': 'Chord',
   });
   const dur = input({ type: 'number', min: 0.25, step: 0.25, value: existing && existing.at === at ? existing.dur : fallback, 'aria-label': 'Beats' });
-  const basic = basicPicker(tab.basics, existing?.basic?.id, existing?.basic?.args);
+  const basic = basicPicker({ own: () => tab.basics, library: libraryBasics }, existing?.basic?.id, existing?.basic?.args);
 
   formModal({
     title: existing && existing.at === at ? 'Edit chord' : 'Chord here',
@@ -67,14 +80,16 @@ export function chordEventDialog({ tab, library, part, at, onApply }) {
       const chosen = chord.read();
       if (chosen.error) return chosen.error;
       if (!(beats > 0) || (beats * 4) % 1 !== 0) return 'Beats must be a multiple of 0.25.';
-      onApply({ at, dur: beats, chord: chosen.chord.id, basic: basic.read() }, chosen.pull);
+      const picked = basic.read();
+      if (picked.error) return picked.error;
+      onApply({ at, dur: beats, chord: chosen.chord.id, basic: picked.basic }, { chord: chosen.pull, basic: picked.pull });
     },
   });
 }
 
 /* ── A whole progression, one basic for every chord ── */
 
-export function progressionApplyDialog({ tab, at, onApply }) {
+export function progressionApplyDialog({ tab, libraryBasics, at, onApply }) {
   if (!tab.progressions.length) {
     notice('No progressions yet', 'Add a progression in the progressions section first.');
     return;
@@ -94,30 +109,38 @@ export function progressionApplyDialog({ tab, at, onApply }) {
     content: pickView,
     label: 'Apply progression',
     onClose: () => {
-      if (chosen && !applied) finish(null);
+      if (chosen && !applied) finish({ basic: null });
     },
   });
 
-  function finish(basic) {
+  function finish(picked) {
     applied = true;
-    onApply(chosen, basic);
+    onApply(chosen, picked);
   }
 
   function choose(progression) {
     chosen = progression;
-    const picker = basicPicker(tab.basics, '', []);
+    const picker = basicPicker({ own: () => tab.basics, library: libraryBasics }, '', []);
+    const error = h('div', { class: 'form-error', role: 'alert', hidden: true });
     const form = h('form', { class: 'form', novalidate: true },
       h('h2', { class: 'form-title' }, progression.name),
       h('div', { class: 'form-body' }, picker.el),
+      error,
       h('div', { class: 'form-actions' }, h('span', { class: 'spacer' }),
         h('button', { class: 'btn btn-primary', type: 'submit' }, 'Apply')));
     form.addEventListener('submit', e => {
       e.preventDefault();
-      finish(picker.read());
+      const picked = picker.read();
+      if (picked.error) {
+        error.textContent = picked.error;
+        error.hidden = false;
+        return;
+      }
+      finish(picked);
       modal.close();
     });
     pickView.replaceWith(form);
-    form.querySelector('select')?.focus({ preventScroll: true });
+    picker.field.focus({ preventScroll: true });
   }
 }
 

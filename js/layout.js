@@ -40,7 +40,7 @@ export function layoutPart(tab, part) {
 
   const bars = Array.from({ length: partBars(tab, part) }, () => ({
     chords: [], marks: [], arcs: [], strums: [],
-    stems: [], beams: [], flags: [],
+    stems: [], beams: [], flags: [], rhythmTies: [],
     melody: [], melodyTies: [], dashes: [], underlines: [], lyrics: [],
   }));
   const locate = at => {
@@ -93,7 +93,7 @@ export function layoutPart(tab, part) {
   for (const note of unique.values()) {
     if (!note.strum) { plain.push(note); continue; }
     const id = `${note.at}@${note.strum}`;
-    if (!strumGroups.has(id)) strumGroups.set(id, { at: note.at, dir: note.strum, soft: !!note.soft, notes: [] });
+    if (!strumGroups.has(id)) strumGroups.set(id, { at: note.at, dir: note.strum, soft: !!note.soft, arp: !!note.arp, notes: [] });
     strumGroups.get(id).notes.push(note);
   }
   for (const group of strumGroups.values()) {
@@ -102,7 +102,7 @@ export function layoutPart(tab, part) {
     const to = Math.max(...rows);
     const spot = locate(group.at);
     if (to > from) {
-      if (spot) bars[spot.bar].strums.push({ ratio: spot.ratio, from, to, dir: group.dir, soft: group.soft });
+      if (spot) bars[spot.bar].strums.push({ ratio: spot.ratio, from, to, dir: group.dir, soft: group.soft, arp: group.arp });
     } else {
       plain.push(...group.notes);
     }
@@ -125,14 +125,34 @@ export function layoutPart(tab, part) {
 
   /* Rhythm stems and beams from the onsets in each bar */
   const onsets = [...new Set([...unique.values()].map(n => n.at))].sort((a, b) => a - b);
+  const sounding = new Map();
+  for (const note of unique.values()) sounding.set(note.at, Math.max(sounding.get(note.at) ?? 0, note.dur));
   bars.forEach((bar, b) => {
     const times = onsets.filter(t => locate(t)?.bar === b);
     const barEnd = (b + 1) * beats;
-    const items = times.map((t, i) => ({
-      t,
-      ratio: (t - b * beats) / beats,
-      flags: flagsFor(((times[i + 1] ?? barEnd) - t) * 4 / denominator),
-    }));
+    /* A note that starts between beats and runs past the next one is cut at that beat and tied across */
+    const items = [];
+    times.forEach((t, i) => {
+      const end = times[i + 1] ?? barEnd;
+      const boundary = (groupOf(t) + 1) * groupLength;
+      const cut = t - groupOf(t) * groupLength > EPS && Math.min(end, t + (sounding.get(t) ?? 0)) > boundary + EPS;
+      const pieces = cut ? [{ t, end: boundary }, { t: boundary, end, tied: true }] : [{ t, end }];
+      for (const piece of pieces) {
+        items.push({
+          t: piece.t,
+          ratio: (piece.t - b * beats) / beats,
+          flags: flagsFor((piece.end - piece.t) * 4 / denominator),
+        });
+      }
+      if (cut) {
+        const [from, to] = items.slice(-2).map(item => item.ratio);
+        const near = item => Math.abs(item.ratio - from) < EPS;
+        bar.marks.filter(near).forEach(m => bar.marks.push({ ...m, ratio: to }));
+        bar.strums.filter(near).forEach(m => bar.strums.push({ ...m, ratio: to }));
+        if (stemRows.has(t)) stemRows.set(boundary, stemRows.get(t));
+        bar.rhythmTies.push({ r1: from, r2: to });
+      }
+    });
     items.forEach(item => bar.stems.push({
       ratio: item.ratio,
       rows: [...new Set(stemRows.get(item.t) ?? [])].sort((a, b) => a - b),

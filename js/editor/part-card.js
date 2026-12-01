@@ -116,14 +116,16 @@ export function buildPartCard(ctx, partId) {
     chordEventDialog({
       tab: store.tab,
       library: ctx.libraryChords,
+      libraryBasics: ctx.libraryBasics,
       part: part(),
       at: cursor.at,
       onApply: (event, pull) => {
         const write = (p, tab) => {
-          if (pull) ops.pullChord(tab, pull);
+          if (pull.chord) ops.pullChord(tab, pull.chord);
+          if (pull.basic) ops.pullBasic(tab, pull.basic);
           ops.putChordEvent(p, event);
         };
-        if (pull) store.commit(tab => write(tab.parts.find(p => p.id === partId), tab));
+        if (pull.chord || pull.basic) store.commit(tab => write(tab.parts.find(p => p.id === partId), tab));
         else edit(write);
       },
     });
@@ -132,8 +134,16 @@ export function buildPartCard(ctx, partId) {
   function openProgression() {
     progressionApplyDialog({
       tab: store.tab,
+      libraryBasics: ctx.libraryBasics,
       at: cursor.at,
-      onApply: (progression, basic) => edit((p, tab) => applyProgression(tab, p, cursor.at, progression, basic)),
+      onApply: (progression, { basic, pull }) => {
+        const write = (p, tab) => {
+          if (pull) ops.pullBasic(tab, pull);
+          applyProgression(tab, p, cursor.at, progression, basic);
+        };
+        if (pull) store.commit(tab => write(tab.parts.find(p => p.id === partId), tab));
+        else edit(write);
+      },
     });
   }
 
@@ -150,9 +160,10 @@ export function buildPartCard(ctx, partId) {
       if (live && live.refresh !== editor.refresh) live.refresh();
     },
     help: showToolHelp,
+    openChord,
     layers: api => partLayers(api, { tab: () => store.tab, part, openChord, openProgression }),
     extras: [
-      small('Chord here', openChord, { 'data-focus-key': key('chord') }),
+      small('Chord here', openChord, { 'data-focus-key': key('chord'), title: 'Chord here (C)' }),
       small('Progression', openProgression, { 'data-focus-key': key('progression') }),
     ],
   });

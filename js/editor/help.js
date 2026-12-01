@@ -10,10 +10,13 @@ const MOVING = [
   ['F', 'Switch the step between ½ and ¼ beat'],
   ['Drag', 'Select what the box touches in the current tool'],
   ['← → with a selection', 'Move it by the step (Shift: a full beat). A move that would collide with something else or leave the part does nothing'],
+  ['Delete, Backspace with a selection', 'Delete everything selected'],
   ['Ctrl C, Ctrl X, Ctrl V', 'Copy or cut the selection, then paste it at the cursor over whatever is there'],
   ['Escape', 'Clear the selection'],
   ['Ctrl Z, Ctrl Shift Z', 'Undo, redo'],
 ];
+
+const CHORD_HERE = ['C', 'Chord here: add or edit the chord at the cursor (not in the lyrics tool, where C types a word)'];
 
 const HELP = {
   chords: {
@@ -38,6 +41,8 @@ const HELP = {
       ['V', 'Down strum across the strings of the current chord (Shift: a full beat)'],
       ['R', 'Up strum across the strings of the current chord (Shift: a full beat)'],
       ['S', 'Switch new strums between harsh and soft'],
+      ['E', 'Arpeggio up across the strings of the current chord (Shift: a full beat)'],
+      ['T', 'Arpeggio down across the strings of the current chord (Shift: a full beat)'],
       ['Right-click a strum', 'Make it soft or harsh, or set the strings it starts and stops on (a low strum starts on 6 and stops on 3, say)'],
       ['Q', 'Rest for one step (Shift: a full beat)'],
       ['Enter', 'Move on without adding anything'],
@@ -55,17 +60,18 @@ const HELP = {
       ['Shift ↑, Shift ↓', 'Raise or lower the octave of the next notes'],
       ['[  ]', 'Flat or sharp the next note'],
       ['-', 'Hold the previous note for one more step'],
+      ['Enter', 'Move on by one step without adding anything'],
       ['Delete, Backspace', 'Remove the note at the cursor'],
       ['Right-click a note', 'Tie it to the next note'],
     ],
   },
   lyrics: {
     title: 'Lyrics',
-    about: 'Words sit on the beat where you type them. Confirming a word moves the cursor to the next note, so you can sing through the part.',
+    about: 'Words sit on the beat where you type them. Confirming a word moves the cursor on by one step, so you can sing through the part.',
     keys: [
       ['Any letter, Enter', 'Start typing a word at the cursor'],
       ['X', 'Open an empty word box at the cursor, like Enter'],
-      ['Enter, Tab', 'Confirm the word and move to the next note'],
+      ['Enter, Tab', 'Confirm the word and move on by one step'],
       ['Escape', 'Cancel'],
       ['Delete, Backspace', 'Remove the word at the cursor'],
     ],
@@ -97,6 +103,8 @@ HELP.basic = {
     ['V', 'Down strum from the first lane to the last (Shift: a full beat)'],
     ['R', 'Up strum from the last lane to the first (Shift: a full beat)'],
     ['S', 'Switch new strums between harsh and soft'],
+    ['E', 'Arpeggio up from the last lane to the first (Shift: a full beat)'],
+    ['T', 'Arpeggio down from the first lane to the last (Shift: a full beat)'],
     ['-', 'Hold the previous note for one more step'],
     ['Enter', 'Move on without adding anything'],
     ['Delete, Backspace', 'Remove the note or strum at the cursor'],
@@ -117,6 +125,6 @@ export function showToolHelp(tool) {
       h('h3', { class: 'help-heading' }, 'In this tool'),
       list(keys),
       h('h3', { class: 'help-heading' }, 'Everywhere'),
-      list(MOVING)),
+      list(tool === 'basic' || tool === 'lyrics' ? MOVING : [...MOVING, CHORD_HERE])),
   });
 }

@@ -28,6 +28,29 @@ function lyricWidth(text) {
 
 /* The rows a typed strum covers, from its start and stop strings */
 const strumRows = note => strumStrings(note, STRINGS).map(s => `s${s}`);
+const rowsBetween = (lo, hi) => STRINGS.filter(s => s >= lo && s <= hi).map(s => `s${s}`);
+
+/* What a basic generated, with its strums gathered into one item each */
+function generatedView(tab, part) {
+  const generated = resolvePart(tab, part).notes.filter(n => n.generated);
+  const typed = new Set(part.notes.filter(n => n.strum && !n.omit).map(n => n.at));
+  const groups = new Map();
+  for (const note of generated) {
+    if (!note.strum || typed.has(note.at)) continue;
+    const id = `${note.at}`;
+    if (!groups.has(id)) groups.set(id, []);
+    groups.get(id).push(note);
+  }
+  const strums = [...groups.values()].filter(notes => notes.length > 1).map(notes => {
+    const strings = notes.map(n => n.string).sort((a, b) => a - b);
+    return {
+      slot: 'strum', at: notes[0].at, dur: notes[0].dur, strum: notes[0].strum, soft: !!notes[0].soft, arp: !!notes[0].arp,
+      strings, rows: rowsBetween(strings[0], strings.at(-1)), notes,
+    };
+  });
+  const grouped = new Set(strums.flatMap(s => s.notes));
+  return { strums, plain: generated.filter(n => !grouped.has(n)) };
+}
 
 /*
  * ctx: { tab(), part(), openChord(), openProgression() }
@@ -92,8 +115,14 @@ export function partLayers(api, ctx) {
 
   const noteCovering = (string, at) => part().notes.find(n => !n.omit &&
     ops.stringOf(tab(), part(), n) === string && n.at <= at + 1e-9 && at < n.at + n.dur - 1e-9) ?? null;
-  const generatedCovering = (string, at) => resolvePart(tab(), part()).notes.find(n =>
-    n.generated && n.string === string && n.at <= at + 1e-9 && at < n.at + n.dur - 1e-9) ?? null;
+  /* The generated notes under the cursor: a whole strum, or the one note */
+  const generatedCovering = (string, at) => {
+    const note = resolvePart(tab(), part()).notes.find(n =>
+      n.generated && n.string === string && n.at <= at + 1e-9 && at < n.at + n.dur - 1e-9);
+    if (!note) return null;
+    const strum = generatedView(tab(), part()).strums.find(s => s.notes.includes(note));
+    return strum ? { notes: strum.notes, strum: true } : { notes: [note], strum: false };
+  };
   const strumCovering = at => part().notes.find(n => n.strum && n.at <= at + 1e-9 && at < n.at + n.dur - 1e-9) ?? null;
 
   function typeFret(digit) {
@@ -131,7 +160,11 @@ export function partLayers(api, ctx) {
       /* × marks a note of the chord itself; a number is a fret that differs from it */
       const label = (string, at, fret) => (fret != null && fret === chordOf(at)?.frets[string - 1] ? '×' : fret ?? '');
 
-      for (const note of resolvePart(t, p).notes.filter(n => n.generated)) {
+      const { strums, plain } = generatedView(t, p);
+      for (const strum of strums) {
+        api.lane(strum.rows[0])?.append(tag(api.strumEl(strum.at, strum.dur, strum.strum, strum.rows.length, strum.soft, strum.arp), 'strum', strum.at));
+      }
+      for (const note of plain) {
         api.lane(`s${note.string}`)?.append(tag(api.noteEl(note, label(note.string, note.at, note.fret)), `s${note.string}`, note.at));
       }
       for (const note of p.notes) {
@@ -140,7 +173,7 @@ export function partLayers(api, ctx) {
           for (const string of STRINGS) api.lane(`s${string}`).append(tag(h('div', { class: 'pe-item pe-rest', style: api.span(note.at, note.dur) }), 'rest', note.at));
         } else if (note.strum) {
           const rows = strumRows(note);
-          api.lane(rows[0])?.append(tag(api.strumEl(note.at, note.dur, note.strum, rows.length, note.soft), 'strum', note.at));
+          api.lane(rows[0])?.append(tag(api.strumEl(note.at, note.dur, note.strum, rows.length, note.soft, note.arp), 'strum', note.at));
         } else {
           const string = ops.stringOf(t, p, note);
           if (!string) continue;
@@ -159,16 +192,17 @@ export function partLayers(api, ctx) {
         const rows = note.rest ? ALL_ROWS : note.strum ? strumRows(note) : [slot];
         return [{ slot, at: note.at, dur: note.dur, rows }];
       });
-      const generated = resolvePart(t, p).notes.filter(n => n.generated).map(n => ({
+      const { strums, plain } = generatedView(t, p);
+      const generated = plain.map(n => ({
         slot: `s${n.string}`, at: n.at, dur: n.dur, rows: [`s${n.string}`], fret: n.fret,
       }));
-      return [...typed, ...generated];
+      return [...typed, ...strums.map(({ notes, ...strum }) => strum), ...generated];
     },
     move: (items, delta, together) => (p, t) => ops.moveItems(t, p, items, delta, !together.includes('chords')),
     remove: items => (p, t) => ops.removeItems(t, p, items),
     copy: item => ops.copyItem(tab(), part(), item),
     paste: (entries, replaced) => (p, t) => ops.pasteItems(t, p, entries, replaced),
-    snap: (row, at) => (noteCovering(Number(row.slice(1)), at) ?? strumCovering(at) ?? generatedCovering(Number(row.slice(1)), at))?.at ?? at,
+    snap: (row, at) => (noteCovering(Number(row.slice(1)), at) ?? strumCovering(at) ?? generatedCovering(Number(row.slice(1)), at)?.notes[0])?.at ?? at,
     noteToken: key => STRING_KEYS[key],
     commit(tokens, at, dur) {
       edit(p => { for (const string of tokens) ops.putNote(p, { at, dur, string }); });
@@ -183,6 +217,10 @@ export function partLayers(api, ctx) {
       } else if (key === 'v' || key === 'r') {
         e.preventDefault();
         edit((p, t) => ops.putStrum(t, p, at, dur, key === 'v' ? 'down' : 'up', prefs.soft));
+        api.advance(dur);
+      } else if (key === 'e' || key === 't') {
+        e.preventDefault();
+        edit((p, t) => ops.putStrum(t, p, at, dur, key === 't' ? 'down' : 'up', false, true));
         api.advance(dur);
       } else if (key === 'x') {
         e.preventDefault();
@@ -205,7 +243,7 @@ export function partLayers(api, ctx) {
         const note = noteCovering(string, at);
         const strum = !note && strumCovering(at);
         const generated = !note && !strum && generatedCovering(string, at);
-        if (generated) edit(p => ops.omitGenerated(p, [generated]));
+        if (generated) edit(p => ops.omitGenerated(p, generated.notes));
         else edit((p, t) => ops.removeNotes(t, p, note?.at ?? strum?.at ?? at, note ? string : null));
       }
     },
@@ -251,7 +289,7 @@ export function partLayers(api, ctx) {
       if (!note) {
         const generated = generatedCovering(stringRow(), at);
         return generated
-          ? [{ label: 'Delete note', onSelect: () => edit(part => ops.omitGenerated(part, [generated])) }, chordItem]
+          ? [{ label: generated.strum ? 'Delete strum' : 'Delete note', onSelect: () => edit(part => ops.omitGenerated(part, generated.notes)) }, chordItem]
           : [chordItem];
       }
       const string = ops.stringOf(t, p, note);
@@ -323,6 +361,9 @@ export function partLayers(api, ctx) {
         const at = cursor.at;
         edit(p => ops.extendMelody(p, at, prefs.dur, api.length()));
         api.advance(prefs.dur);
+      } else if (key === 'Enter') {
+        e.preventDefault();
+        api.advance(prefs.dur);
       } else if (delKey(key)) {
         e.preventDefault();
         const at = cursor.at;
@@ -348,12 +389,6 @@ export function partLayers(api, ctx) {
 
   /* ── Lyrics ── */
 
-  function nextOnset(at) {
-    const generated = resolvePart(tab(), part()).notes.filter(n => n.generated);
-    const next = ops.onsets(part(), generated).find(x => x > at + 1e-9);
-    return next ?? at + prefs.dur;
-  }
-
   function startLyric(initial) {
     const at = cursor.at;
     const existing = part().lyrics.find(l => l.at === at);
@@ -373,7 +408,7 @@ export function partLayers(api, ctx) {
       field.remove();
       if (refocus) api.focus();
       if (save) {
-        cursor.at = nextOnset(at);
+        cursor.at = at + prefs.dur;
         edit(p => ops.putLyric(p, at, text));
       }
     };
@@ -397,8 +432,10 @@ export function partLayers(api, ctx) {
     ...timed('lyrics', 'lyrics', () => ops.STEP),
     fit() {
       const sorted = [...part().lyrics].sort((a, b) => a.at - b.at);
-      return sorted.slice(0, -1).map((lyric, i) => ({
-        at: lyric.at, to: sorted[i + 1].at, width: lyricWidth(lyric.text) + LYRIC_PADDING_PX,
+      return sorted.map((lyric, i) => ({
+        at: lyric.at,
+        to: sorted[i + 1]?.at ?? Math.floor(lyric.at + 1e-9) + 1,
+        width: lyricWidth(lyric.text) + LYRIC_PADDING_PX,
       }));
     },
     dblclick: () => startLyric(''),
