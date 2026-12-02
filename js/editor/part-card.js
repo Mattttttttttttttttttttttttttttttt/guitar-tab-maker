@@ -6,7 +6,7 @@ import { createGrid } from './grid.js';
 import { partLayers } from './part-layers.js';
 import { showToolHelp } from './help.js';
 import {
-  applyProgression, chordEventDialog, duplicatePartDialog, progressionApplyDialog,
+  applyPartBasic, applyProgression, chordEventDialog, duplicatePartDialog, partBasicDialog, progressionApplyDialog,
 } from './part-dialogs.js';
 
 const cursors = new Map();
@@ -147,6 +147,22 @@ export function buildPartCard(ctx, partId) {
     });
   }
 
+  function openPartBasic() {
+    partBasicDialog({
+      tab: store.tab,
+      libraryBasics: ctx.libraryBasics,
+      part: part(),
+      onApply: ({ basic, pull }) => {
+        const write = (p, tab) => {
+          if (pull) ops.pullBasic(tab, pull);
+          applyPartBasic(p, basic);
+        };
+        if (pull) store.commit(tab => write(tab.parts.find(p => p.id === partId), tab));
+        else edit(write);
+      },
+    });
+  }
+
   const editor = createGrid({
     id: partId,
     cursor,
@@ -165,6 +181,7 @@ export function buildPartCard(ctx, partId) {
     extras: [
       small('Chord here', openChord, { 'data-focus-key': key('chord'), title: 'Chord here (C)' }),
       small('Progression', openProgression, { 'data-focus-key': key('progression') }),
+      small('Basic for all', openPartBasic, { 'data-focus-key': key('part-basic') }),
     ],
   });
 

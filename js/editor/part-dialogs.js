@@ -152,6 +152,32 @@ export function applyProgression(tab, part, at, progression, basic) {
   }
 }
 
+/* ── One basic for every chord of a part ── */
+
+export function partBasicDialog({ tab, libraryBasics, part, onApply }) {
+  if (!part.chords.length) {
+    notice('No chords yet', 'Add chords to this part first.');
+    return;
+  }
+  const picker = basicPicker({ own: () => tab.basics, library: libraryBasics }, '', []);
+  const modal = formModal({
+    title: 'Basic for all chords',
+    submitLabel: 'Apply',
+    body: h('div', { class: 'form-body' }, picker.el),
+    onSubmit() {
+      const picked = picker.read();
+      if (picked.error) return picked.error;
+      onApply(picked);
+    },
+  });
+  picker.field.focus({ preventScroll: true });
+  return modal;
+}
+
+export function applyPartBasic(part, basic) {
+  for (const event of part.chords) event.basic = basic ? clone(basic) : null;
+}
+
 /* ── Duplicate part to… ── */
 
 export function duplicatePartDialog({ tab, part, onApply }) {

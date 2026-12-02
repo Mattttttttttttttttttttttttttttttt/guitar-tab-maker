@@ -19,7 +19,7 @@
 .tab-lead { flex: none; width: 44px; }
 .tab-bar { --w: calc(100% - var(--pad-l) - var(--pad-r)); }
 
-.bar-diagrams { position: relative; height: calc(var(--diagrams-h) + var(--volta-h)); margin-bottom: 5px; }
+.bar-diagrams { position: relative; height: calc(var(--diagrams-h) + var(--volta-h)); margin-bottom: 10px; }
 .tab-system.has-top-arcs .bar-diagrams { height: calc(var(--diagrams-h) + 18px + var(--volta-h)); }
 .bar-body { display: flow-root; }
 .bar-staff {
@@ -64,7 +64,7 @@
   transform: translateX(-50%);
 }
 .diagram-box.first { left: 0px; transform: none; }
-.tab-system.has-top-arcs .diagram-box { bottom: 10px; }
+.tab-system.has-top-arcs .diagram-box { bottom: 5px; }
 .diagram-name { font-size: 0.75rem; font-weight: 600; line-height: 12px; }
 .diagram { display: block; color: var(--ink); }
 
