@@ -34,5 +34,6 @@ if (!tab) {
       if (copy) location.href = urlFor(VIEWER, copy.id);
     },
   }, 'Duplicate'));
+  actions.append(h('button', { class: 'btn', type: 'button', onclick: () => window.print() }, 'Print'));
   mountTab(root, tab);
 }

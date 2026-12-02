@@ -3,8 +3,8 @@ import { DEFAULT_TUNING } from './model.js';
 import { arrangeTab } from './arrange.js';
 import { chordDiagram, diagramHeight } from './diagram.js';
 
-const BEAT_PX = 28;
-const NOTE_GAP_PX = 20;
+const BEAT_PX = 24;
+const NOTE_GAP_PX = 16;
 const CHORD_GAP_PX = 56;
 const FIRST_CHORD_CENTER_PX = 22;
 const REPEAT_PAD_PX = 28;
@@ -13,8 +13,16 @@ const LEAD_PX = 44;
 const LYRIC_PX = 14.4;
 const LYRIC_GAP_PX = 6;
 const LYRIC_EDGE_PX = 6;
+/* How far a lyric may sit to the right of its beat so the columns can pack tighter */
+const LYRIC_LEEWAY_PX = 10;
 const FALLBACK_WIDTH = 900;
-const ROW_PX = 14;
+const MIN_LAYOUT_PX = 470;
+const PRINT_WIDTH_PX = 664;
+const PAGE_CONTENT_PX = 950;
+const SYSTEM_GAP_PX = 20;
+const ROW_PX = 12;
+/* Printed string spacing of 2.23mm, as in the model tab */
+const PRINT_ZOOM = (2.23 * 96 / 25.4) / ROW_PX;
 const STEM_H_PX = 20;
 const STEM_GAP_PX = 5;
 const STAFF_ROWS = 5;
@@ -24,9 +32,10 @@ const DIAGRAM_GAP_PX = 4;
 /* ── Sizing ── */
 
 let measureContext = null;
+let lyricFont = '';
 function textWidth(text) {
   measureContext ??= document.createElement('canvas').getContext('2d');
-  measureContext.font = `${LYRIC_PX}px ${getComputedStyle(document.body).fontFamily}`;
+  measureContext.font = `${LYRIC_PX}px ${lyricFont}`;
   return measureContext.measureText(text).width;
 }
 
@@ -42,10 +51,11 @@ function measureBar(bar) {
     if (!columns.has(key(ratio))) columns.set(key(ratio), { ratio, lyrics: [], chord: false });
     return columns.get(key(ratio));
   };
+  bar.lyricLines.forEach(line => line.forEach(l => { l.dx = 0; }));
   const rowed = [bar.marks, bar.stems, bar.strums, bar.flags, bar.holds, bar.rests, bar.melody, bar.dashes];
   rowed.forEach(list => list.forEach(item => column(item.ratio)));
   bar.chords.forEach(c => { column(c.ratio).chord = true; });
-  bar.lyricLines.forEach((line, k) => line.forEach(l => column(l.ratio).lyrics.push({ line: k, width: textWidth(l.text) })));
+  bar.lyricLines.forEach((line, k) => line.forEach(l => column(l.ratio).lyrics.push({ line: k, width: textWidth(l.text), ref: l })));
 
   const ordered = [...columns.values()].sort((a, b) => a.ratio - b.ratio);
   const lastLyric = [];
@@ -56,11 +66,16 @@ function measureBar(bar) {
     if (col.ratio > 0) x += Math.max(NOTE_GAP_PX, (col.ratio - prev.ratio) * bar.beats * BEAT_PX);
     for (const { line, width } of col.lyrics) {
       const before = lastLyric[line];
-      if (before) x = Math.max(x, before.x + (before.width + width) / 2 + LYRIC_GAP_PX);
+      if (before) x = Math.max(x, before.at + (before.width + width) / 2 + LYRIC_GAP_PX - LYRIC_LEEWAY_PX);
     }
     if (col.chord && lastChord) x = Math.max(x, lastChord.x + CHORD_GAP_PX);
     col.x = x;
-    col.lyrics.forEach(l => { lastLyric[l.line] = { x, width: l.width }; });
+    for (const lyric of col.lyrics) {
+      const before = lastLyric[lyric.line];
+      const at = before ? Math.max(x, before.at + (before.width + lyric.width) / 2 + LYRIC_GAP_PX) : x;
+      lyric.ref.dx = at - x;
+      lastLyric[lyric.line] = { at, width: lyric.width };
+    }
     if (col.chord) lastChord = { x: col.ratio === 0 ? Math.max(x, FIRST_CHORD_CENTER_PX) : x };
     prev = col;
   }
@@ -83,8 +98,8 @@ function measureBar(bar) {
     if (!line.length) continue;
     const first = line.reduce((a, b) => (b.ratio < a.ratio ? b : a));
     const last = line.reduce((a, b) => (b.ratio > a.ratio ? b : a));
-    padLeft = Math.max(padLeft, Math.ceil(textWidth(first.text) / 2) + LYRIC_EDGE_PX - Math.floor(bar.warp(first.ratio) * span));
-    padRight = Math.max(padRight, Math.ceil(textWidth(last.text) / 2) + LYRIC_EDGE_PX - Math.floor((1 - bar.warp(last.ratio)) * span));
+    padLeft = Math.max(padLeft, Math.ceil(textWidth(first.text) / 2) + LYRIC_EDGE_PX - Math.floor(bar.warp(first.ratio) * span + first.dx));
+    padRight = Math.max(padRight, Math.ceil(textWidth(last.text) / 2) + LYRIC_EDGE_PX - Math.floor((1 - bar.warp(last.ratio)) * span - last.dx));
   }
   if (bar.repeatStart) padLeft = Math.max(padLeft, REPEAT_PAD_PX);
   if (bar.repeatEnd) padRight = Math.max(padRight, REPEAT_PAD_PX);
@@ -178,7 +193,7 @@ function renderVolta({ number, first, last }) {
 
 function renderLyricLines(count, bar) {
   return Array.from({ length: count }, (_, k) =>
-    h('div', { class: 'bar-lyrics' }, (bar?.lyricLines[k] ?? []).map(l => at('lyric', { r: bar.warp(l.ratio) }, l.text))));
+    h('div', { class: 'bar-lyrics' }, (bar?.lyricLines[k] ?? []).map(l => at('lyric', { r: bar.warp(l.ratio), dx: `${l.dx}px` }, l.text))));
 }
 
 function renderBar(bar, rows, stretch, showSignature) {
@@ -239,35 +254,79 @@ function renderHead(tab) {
 }
 
 export function mountTab(container, tab) {
-  const root = h('article', { class: 'tab', style: `--row:${ROW_PX}px;--stem-h:${STEM_H_PX}px` });
-  container.append(root);
+  const style = `--row:${ROW_PX}px;--stem-h:${STEM_H_PX}px`;
+  const screen = h('article', { class: 'tab tab-screen', style }, h('div', { class: 'tab-fit' }));
+  const sheet = h('article', { class: 'tab tab-print', style }, h('div', { class: 'tab-fit' }));
+  container.append(screen, sheet);
 
   const bars = arrangeTab(tab);
   bars.forEach((bar, i) => {
     bar.showSignature = i === 0 || bars[i - 1].signature.join() !== bar.signature.join();
   });
 
-  const width = () => root.clientWidth || FALLBACK_WIDTH;
-  const rowsFor = () => {
+  /* Bars are laid out at a width of their own, then scaled to the space available */
+  const fitTo = space => {
+    const width = Math.max(space, MIN_LAYOUT_PX);
+    return { width, zoom: space / width, rows: breakRows(bars, width) };
+  };
+  const screenFit = () => {
     bars.forEach(measureBar);
-    return breakRows(bars, width());
+    return fitTo(screen.clientWidth || FALLBACK_WIDTH);
+  };
+
+  const paint = (fit, { width, zoom, rows }) => {
+    fit.style.cssText = `width:${width}px;zoom:${zoom}`;
+    fit.replaceChildren(renderHead(tab), ...rows.map((row, i) => renderSystem(row, i === rows.length - 1)));
+  };
+
+  /* The print copy is split into fixed pages so every device prints the same sheets */
+  const paintSheet = layout => {
+    const fit = h('div', { class: 'tab-fit' });
+    sheet.replaceChildren(fit);
+    paint(fit, layout);
+    const blocks = [...fit.children];
+    const tops = blocks.map(block => block.getBoundingClientRect().top);
+    const gap = SYSTEM_GAP_PX * layout.zoom;
+    const heights = blocks.map((block, i) => (i + 1 < blocks.length ? tops[i + 1] - tops[i] : block.getBoundingClientRect().height + gap));
+
+    const pages = [[]];
+    let used = 0;
+    blocks.forEach((block, i) => {
+      const page = pages.at(-1);
+      /* A page never ends on the heading alone */
+      if (page.length > 1 && used + heights[i] > PAGE_CONTENT_PX) {
+        pages.push([]);
+        used = 0;
+      }
+      pages.at(-1).push(block);
+      used += heights[i];
+    });
+    sheet.replaceChildren(...pages.map((nodes, i) => h('section', { class: 'print-page' },
+      h('div', { class: 'tab-fit', style: `width:${layout.width}px;zoom:${layout.zoom}` }, nodes),
+      h('div', { class: 'page-number' }, String(i + 1)))));
   };
 
   let drawnKey = '';
+  const keyOf = rows => rows.map(r => r.length).join();
   function draw() {
-    const rows = rowsFor();
-    drawnKey = rows.map(r => r.length).join();
-    root.replaceChildren(renderHead(tab), ...rows.map((row, i) => renderSystem(row, i === rows.length - 1)));
+    lyricFont = getComputedStyle(screen).fontFamily;
+    const fit = screenFit();
+    drawnKey = keyOf(fit.rows);
+    paint(screen.firstChild, fit);
+    paintSheet({ ...fitTo(PRINT_WIDTH_PX / PRINT_ZOOM), zoom: PRINT_ZOOM });
   }
 
   const observer = new ResizeObserver(() => {
-    if (rowsFor().map(r => r.length).join() !== drawnKey) draw();
+    const fit = screenFit();
+    if (keyOf(fit.rows) !== drawnKey) draw();
+    else screen.firstChild.style.cssText = `width:${fit.width}px;zoom:${fit.zoom}`;
   });
-  observer.observe(root);
+  observer.observe(screen);
   draw();
   document.fonts?.ready.then(draw);
   return () => {
     observer.disconnect();
-    root.remove();
+    screen.remove();
+    sheet.remove();
   };
 }
