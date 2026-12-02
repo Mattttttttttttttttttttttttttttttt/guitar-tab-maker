@@ -6,6 +6,8 @@ import { chordDiagram, diagramHeight } from './diagram.js';
 const BEAT_PX = 28;
 const NOTE_GAP_PX = 20;
 const CHORD_GAP_PX = 56;
+const FIRST_CHORD_CENTER_PX = 22;
+const REPEAT_PAD_PX = 28;
 const BAR_PAD_PX = 14;
 const LEAD_PX = 44;
 const LYRIC_PX = 14.4;
@@ -17,7 +19,7 @@ const STEM_H_PX = 20;
 const STEM_GAP_PX = 5;
 const STAFF_ROWS = 5;
 const DIAGRAM_NAME_PX = 13;
-const DIAGRAM_GAP_PX = 9;
+const DIAGRAM_GAP_PX = 4;
 
 /* ── Sizing ── */
 
@@ -40,7 +42,7 @@ function measureBar(bar) {
     if (!columns.has(key(ratio))) columns.set(key(ratio), { ratio, lyrics: [], chord: false });
     return columns.get(key(ratio));
   };
-  const rowed = [bar.marks, bar.stems, bar.strums, bar.flags, bar.melody, bar.dashes];
+  const rowed = [bar.marks, bar.stems, bar.strums, bar.flags, bar.holds, bar.rests, bar.melody, bar.dashes];
   rowed.forEach(list => list.forEach(item => column(item.ratio)));
   bar.chords.forEach(c => { column(c.ratio).chord = true; });
   bar.lyricLines.forEach((line, k) => line.forEach(l => column(l.ratio).lyrics.push({ line: k, width: textWidth(l.text) })));
@@ -59,7 +61,7 @@ function measureBar(bar) {
     if (col.chord && lastChord) x = Math.max(x, lastChord.x + CHORD_GAP_PX);
     col.x = x;
     col.lyrics.forEach(l => { lastLyric[l.line] = { x, width: l.width }; });
-    if (col.chord) lastChord = col;
+    if (col.chord) lastChord = { x: col.ratio === 0 ? Math.max(x, FIRST_CHORD_CENTER_PX) : x };
     prev = col;
   }
   const span = Math.ceil(Math.max(bar.beats * BEAT_PX, prev.x + Math.max(NOTE_GAP_PX, (1 - prev.ratio) * bar.beats * BEAT_PX)));
@@ -84,6 +86,8 @@ function measureBar(bar) {
     padLeft = Math.max(padLeft, Math.ceil(textWidth(first.text) / 2) + LYRIC_EDGE_PX - Math.floor(bar.warp(first.ratio) * span));
     padRight = Math.max(padRight, Math.ceil(textWidth(last.text) / 2) + LYRIC_EDGE_PX - Math.floor((1 - bar.warp(last.ratio)) * span));
   }
+  if (bar.repeatStart) padLeft = Math.max(padLeft, REPEAT_PAD_PX);
+  if (bar.repeatEnd) padRight = Math.max(padRight, REPEAT_PAD_PX);
   bar.padLeft = padLeft;
   bar.padRight = padRight;
   bar.minWidth = span + padLeft + padRight;
@@ -142,7 +146,9 @@ function renderStaff(bar, signature) {
     bar.flags.map(f => at('flag', { r: w(f.ratio), lvl: f.level })),
     bar.arcs.map(a => at(`tab-arc${edgeClass(a.edge)}`, { r1: w(a.r1), r2: w(a.r2), i: a.string },
       a.label && h('span', { class: 'tab-arc-label' }, a.label))),
-    bar.rhythmTies.map(t => at('rhythm-tie', { r1: w(t.r1), r2: w(t.r2) })),
+    bar.rhythmTies.map(t => at('rhythm-tie', { r1: w(t.r1), r2: w(t.r2), i: t.row })),
+    bar.rests.map(r => at(`tab-rest ${r.kind}`, { r: w(r.ratio) }, h('span', { class: 'rest-glyph' }), r.dot && h('span', { class: 'rest-dot' }))),
+    bar.holds.map(hd => at('tab-hold', { r: w(hd.ratio), i: hd.row })),
     bar.strums.map(s => at(`tab-strum ${s.dir}${s.arp ? ' arp' : s.soft ? ' soft' : ''}`, { r: w(s.ratio), from: s.from, to: s.to })),
     bar.marks.map(m => at(`tab-mark ${m.kind}`, { r: w(m.ratio), i: m.string }, m.kind === 'fret' && m.text)),
     signature && renderSignature(signature));
@@ -180,7 +186,7 @@ function renderBar(bar, rows, stretch, showSignature) {
   return h('div', { class: 'tab-bar', style: `flex:${flex};--pad-l:${bar.padLeft}px;--pad-r:${bar.padRight}px` },
     h('div', { class: 'bar-diagrams' },
       bar.volta && renderVolta(bar.volta),
-      bar.chords.map(c => at('diagram-box', { r: bar.warp(c.ratio) },
+      bar.chords.map(c => at(`diagram-box${c.ratio === 0 ? ' first' : ''}`, { r: bar.warp(c.ratio) },
         h('span', { class: 'diagram-name' }, c.chord.name),
         chordDiagram(c.chord)))),
     h('div', { class: 'bar-body' },
@@ -201,13 +207,16 @@ function renderLead(rows, signature) {
       renderLyricLines(rows.lyrics)));
 }
 
+/* Arcs on the top string, or labelled ones on the next, rise above the staff */
+const hasTopArc = bar => bar.arcs.some(a => a.string === 0 || (a.string === 1 && a.label)) || bar.rhythmTies.some(t => t.row === 0);
+
 function renderSystem(bars, isLast) {
   const rows = {
     melody: bars.some(b => b.melody.length > 0),
     lyrics: Math.max(0, ...bars.flatMap(b => b.lyricLines.map((line, k) => (line.length ? k + 1 : 0)))),
   };
   const [first] = bars;
-  const classes = ['tab-system', bars.some(b => b.arcs.length > 0 || b.rhythmTies.length > 0) && 'has-arcs', bars.some(b => b.volta) && 'has-volta'];
+  const classes = ['tab-system', bars.some(hasTopArc) && 'has-top-arcs', bars.some(b => b.volta) && 'has-volta'];
   const tallest = Math.max(0, ...bars.flatMap(b => b.chords.map(c => diagramHeight(c.chord))));
   const diagramsHeight = tallest ? tallest + DIAGRAM_NAME_PX + DIAGRAM_GAP_PX : 0;
   return h('div', { class: classes.filter(Boolean).join(' '), style: `--diagrams-h:${diagramsHeight}px` },

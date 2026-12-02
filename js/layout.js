@@ -31,6 +31,13 @@ function flagsFor(quarters) {
   return quarters <= 0.75 + EPS ? 1 : 0;
 }
 
+/* The rest symbol for a length in quarter notes, and whether it carries a dot */
+function restShape(quarters) {
+  const kinds = [[4, 'whole'], [2, 'half'], [1, 'quarter'], [0.5, 'eighth'], [0.25, 'sixteenth']];
+  const [base, kind] = kinds.find(([length]) => quarters >= length - EPS) ?? kinds.at(-1);
+  return { kind, dot: quarters >= base * 1.5 - EPS && quarters < base * 2 - EPS };
+}
+
 export function layoutPart(tab, part) {
   const signature = part.timeSignature || tab.timeSignature;
   const beats = beatsPerBar(signature);
@@ -40,7 +47,7 @@ export function layoutPart(tab, part) {
 
   const bars = Array.from({ length: partBars(tab, part) }, () => ({
     chords: [], marks: [], arcs: [], strums: [],
-    stems: [], beams: [], flags: [], rhythmTies: [],
+    stems: [], beams: [], flags: [], rhythmTies: [], holds: [], rests: [],
     melody: [], melodyTies: [], dashes: [], underlines: [], lyrics: [],
   }));
   const locate = at => {
@@ -124,8 +131,15 @@ export function layoutPart(tab, part) {
   }
 
   /* Rhythm stems and beams from the onsets in each bar */
-  const onsets = [...new Set([...unique.values()].map(n => n.at))].sort((a, b) => a - b);
+  const rests = part.notes.filter(n => n.rest);
+  const restKinds = new Map(rests.map(r => [r.at, restShape(r.dur * 4 / denominator).kind]));
+  const onsets = [...new Set([...unique.values(), ...rests].map(n => n.at))].sort((a, b) => a - b);
   const sounding = new Map();
+  for (const rest of rests) {
+    const spot = locate(rest.at);
+    if (spot) bars[spot.bar].rests.push({ ratio: spot.ratio, ...restShape(rest.dur * 4 / denominator) });
+    sounding.set(rest.at, Math.max(sounding.get(rest.at) ?? 0, rest.dur));
+  }
   for (const note of unique.values()) sounding.set(note.at, Math.max(sounding.get(note.at) ?? 0, note.dur));
   bars.forEach((bar, b) => {
     const times = onsets.filter(t => locate(t)?.bar === b);
@@ -135,7 +149,7 @@ export function layoutPart(tab, part) {
     times.forEach((t, i) => {
       const end = times[i + 1] ?? barEnd;
       const boundary = (groupOf(t) + 1) * groupLength;
-      const cut = t - groupOf(t) * groupLength > EPS && Math.min(end, t + (sounding.get(t) ?? 0)) > boundary + EPS;
+      const cut = !restKinds.has(t) && t - groupOf(t) * groupLength > EPS && Math.min(end, t + (sounding.get(t) ?? 0)) > boundary + EPS;
       const pieces = cut ? [{ t, end: boundary }, { t: boundary, end, tied: true }] : [{ t, end }];
       for (const piece of pieces) {
         items.push({
@@ -144,16 +158,29 @@ export function layoutPart(tab, part) {
           flags: flagsFor((piece.end - piece.t) * 4 / denominator),
         });
       }
+      const first = items.at(cut ? -2 : -1).ratio;
+      const near = item => Math.abs(item.ratio - first) < EPS;
+      const marks = bar.marks.filter(near);
+      const strums = bar.strums.filter(near);
       if (cut) {
-        const [from, to] = items.slice(-2).map(item => item.ratio);
-        const near = item => Math.abs(item.ratio - from) < EPS;
-        bar.marks.filter(near).forEach(m => bar.marks.push({ ...m, ratio: to }));
-        bar.strums.filter(near).forEach(m => bar.strums.push({ ...m, ratio: to }));
+        const to = items.at(-1).ratio;
+        const row = Math.min(...marks.map(m => m.string), ...strums.map(m => m.from));
+        marks.forEach(m => bar.marks.push({ ...m, ratio: to }));
+        strums.forEach(m => bar.strums.push({ ...m, ratio: to }));
         if (stemRows.has(t)) stemRows.set(boundary, stemRows.get(t));
-        bar.rhythmTies.push({ r1: from, r2: to });
+        bar.rhythmTies.push({ r1: first, r2: to, row: Number.isFinite(row) ? row : 0 });
+      } else if (t % groupLength < EPS || groupLength - (t % groupLength) < EPS) {
+        const held = Math.floor((Math.min(end, t + (sounding.get(t) ?? 0)) - t) / groupLength + EPS) - 1;
+        const rows = [...marks.map(m => m.string), ...strums.map(m => (m.from + m.to) / 2)];
+        for (let k = 1; k <= held && rows.length; k++) {
+          const ratio = (t + k * groupLength - b * beats) / beats;
+          rows.forEach(row => bar.holds.push({ ratio, row }));
+        }
       }
     });
-    items.forEach(item => bar.stems.push({
+    /* Rests of a quarter or longer stand alone; shorter ones keep a stem to carry beams */
+    const bare = item => ['whole', 'half', 'quarter'].includes(restKinds.get(item.t)) && !stemRows.has(item.t);
+    items.filter(item => !bare(item)).forEach(item => bar.stems.push({
       ratio: item.ratio,
       rows: [...new Set(stemRows.get(item.t) ?? [])].sort((a, b) => a - b),
     }));

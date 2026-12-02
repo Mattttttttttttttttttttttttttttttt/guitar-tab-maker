@@ -19,8 +19,8 @@
 .tab-lead { flex: none; width: 44px; }
 .tab-bar { --w: calc(100% - var(--pad-l) - var(--pad-r)); }
 
-.bar-diagrams { position: relative; height: calc(var(--diagrams-h) + var(--volta-h)); }
-.tab-system.has-arcs .bar-diagrams { height: calc(var(--diagrams-h) + 18px + var(--volta-h)); }
+.bar-diagrams { position: relative; height: calc(var(--diagrams-h) + var(--volta-h)); margin-bottom: 5px; }
+.tab-system.has-top-arcs .bar-diagrams { height: calc(var(--diagrams-h) + 18px + var(--volta-h)); }
 .bar-body { display: flow-root; }
 .bar-staff {
   position: relative;
@@ -44,7 +44,7 @@
 }
 
 /* ── Positioning ── */
-.tab-mark, .tab-strum, .stem, .flag, .jp, .jp-dash, .lyric, .diagram-box {
+.tab-mark, .tab-hold, .tab-rest, .tab-strum, .stem, .flag, .jp, .jp-dash, .lyric, .diagram-box {
   position: absolute;
   left: calc(var(--pad-l) + var(--w) * var(--r));
 }
@@ -56,14 +56,15 @@
 
 /* ── Chord diagrams ── */
 .diagram-box {
-  bottom: 9px;
+  bottom: 0px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 1px;
   transform: translateX(-50%);
 }
-.tab-system.has-arcs .diagram-box { bottom: 27px; }
+.diagram-box.first { left: 0px; transform: none; }
+.tab-system.has-top-arcs .diagram-box { bottom: 10px; }
 .diagram-name { font-size: 0.75rem; font-weight: 600; line-height: 12px; }
 .diagram { display: block; color: var(--ink); }
 
@@ -121,6 +122,14 @@
 .tab-clef span, .tab-ts span { background: var(--bg); }
 
 /* ── Marks ── */
+.tab-hold {
+  top: calc(var(--i) * var(--row));
+  width: 12px;
+  height: 2px;
+  background: var(--ink);
+  transform: translate(-50%, -50%);
+}
+
 .tab-mark {
   top: calc(var(--i) * var(--row));
   display: flex;
@@ -150,13 +159,40 @@
 .tab-mark.x::before { transform: rotate(45deg); }
 .tab-mark.x::after { transform: rotate(-45deg); }
 
+/* ── Rests ── Glyph outlines from Bravura (SIL Open Font License 1.1, see licenses/Bravura-OFL.txt) */
+.tab-rest { top: calc(var(--row) * 2.5); width: 0; height: 0; }
+.rest-glyph {
+  position: absolute;
+  left: calc(var(--row) * var(--gw) / -2);
+  top: calc(var(--row) * var(--gt));
+  width: calc(var(--row) * var(--gw));
+  height: calc(var(--row) * var(--gh));
+  background: var(--ink);
+  -webkit-mask: var(--shape) no-repeat 0 0 / 100% 100%;
+  mask: var(--shape) no-repeat 0 0 / 100% 100%;
+}
+.tab-rest.whole .rest-glyph { margin-top: 1px; }
+.rest-dot {
+  position: absolute;
+  left: calc(var(--row) * var(--gw) / 2 + 2px);
+  top: calc(var(--row) * var(--dy) - 1.5px);
+  width: 3px; height: 3px;
+  background: var(--ink);
+  border-radius: 50%;
+}
+.tab-rest.whole { --gw: 0.959; --gh: 0.490; --gt: -0.531; --dy: -0.5; --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 282.0 144.0'%3E%3Cpath d='M282 118V26C282 11 270 0 256 0H26C11 0 0 11 0 26V118C0 132 11 144 26 144H256C270 144 282 132 282 118Z'/%3E%3C/svg%3E"); }
+.tab-rest.half { --gw: 0.959; --gh: 0.490; --gt: 0.017; --dy: -0.5; --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 282.0 144.0'%3E%3Cpath d='M282 118V26C282 11 270 0 256 0H26C11 0 0 11 0 26V118C0 132 11 144 26 144H256C270 144 282 132 282 118Z'/%3E%3C/svg%3E"); }
+.tab-rest.quarter { --gw: 0.915; --gh: 2.543; --gt: -1.268; --dy: -0.5; --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 269.0 748.0'%3E%3Cpath d='M77 411C93 431 107 450 120 471C122 475 126 483 126 485C126 486 126 488 125 489C123 493 119 494 114 494C110 494 102 492 98 491C93 491 87 488 82 488C39 488 0 531 0 584C0 634 43 683 116 739C124 745 134 748 142 748C149 748 156 746 157 742C158 739 159 737 159 735C159 726 151 718 143 711C130 711 119 684 117 675C114 667 113 658 113 649C113 618 128 583 160 577C165 576 170 576 176 576C205 576 238 587 254 593C255 593 256 594 257 594C260 595 262 595 264 595C267 595 269 594 269 591C269 579 243 546 232 534C194 488 163 451 163 395C163 391 164 386 164 382C168 324 204 276 230 235C233 230 234 225 234 220C234 210 230 201 230 201C230 201 82 25 65 8C60 3 53 0 47 0C37 0 27 7 27 21C27 26 28 31 31 37C35 48 92 99 92 171C92 208 77 251 32 298C22 308 18 319 18 327C18 341 28 351 28 351Z'/%3E%3C/svg%3E"); }
+.tab-rest.eighth { --gw: 0.840; --gh: 1.445; --gt: -0.592; --dy: -0.5; --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 247.0 425.0'%3E%3Cpath d='M134 67C134 30 104 0 67 0C30 0 0 30 0 67C0 88 12 106 27 118C36 124 45 129 55 131C63 133 72 135 81 135C95 135 109 132 120 128C134 124 143 120 156 113C158 112 160 112 161 112C165 112 166 116 166 121C166 124 166 128 165 132C162 147 90 346 72 412C72 424 95 425 101 425C112 425 126 423 136 415C139 413 237 62 237 62C241 44 246 28 247 23C247 13 237 8 235 7C233 7 230 7 224 11C217 17 167 77 134 77Z'/%3E%3C/svg%3E"); }
+.tab-rest.sixteenth { --gw: 1.088; --gh: 2.309; --gt: -0.609; --dy: -0.5; --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320.0 679.0'%3E%3Cpath d='M208 68C208 30 178 0 140 0C103 0 72 30 72 68C72 88 84 107 100 119C108 125 118 130 128 133C135 135 143 136 152 136C166 136 182 133 194 129C208 125 217 121 230 114C233 113 235 112 237 112C240 112 242 114 242 119C242 122 241 127 239 134C237 142 193 280 184 299C176 318 149 330 135 330C136 326 136 323 136 320C136 282 105 252 68 252C30 252 0 282 0 320C0 340 12 359 28 371C36 377 45 382 55 385C63 387 71 388 80 388C94 388 110 385 122 381C136 377 142 374 155 367C157 367 159 369 159 372C159 373 158 374 158 375L63 658C63 659 62 660 62 661C62 669 71 679 93 679C122 679 127 667 131 656L247 275C273 190 292 123 292 123C292 123 317 35 319 22C319 20 320 19 320 18C320 12 312 8 310 7C305 7 302 9 299 11C292 17 242 77 208 78Z'/%3E%3C/svg%3E"); }
+
 /* ── Arcs: hammer, pull, slide, tie ── */
 .tab-arc, .jp-tie {
   border: 1px solid var(--ink);
   border-bottom: 0;
   border-radius: 50% 50% 0 0 / 100% 100% 0 0;
 }
-.tab-arc { top: calc(var(--i) * var(--row) - 17px); height: 7px; }
+.tab-arc { top: calc(var(--i) * var(--row) - 10px); height: 7px; }
 .jp-tie { top: 1px; height: 5px; }
 .tab-arc.edge-right, .jp-tie.edge-right { right: 0; width: auto; }
 .tab-arc.edge-left, .jp-tie.edge-left {
@@ -230,9 +266,9 @@
 .tab-strum.arp.up::before { top: 9px; bottom: 0; }
 .tab-strum.arp::after { left: -4.5px; }
 
-/* A slur under the rhythm stems joining the two halves of a note cut at a beat */
+/* A slur above the staff joining the two halves of a note cut at a beat */
 .rhythm-tie {
-  top: -16px;
+  top: calc(var(--i) * var(--row) - 10px);
   height: 7px;
   border: 1px solid var(--ink);
   border-bottom: 0;
