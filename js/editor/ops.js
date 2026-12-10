@@ -119,15 +119,36 @@ export function putLyric(part, at, text) {
 
 /* ── Chord events ── */
 
+const sameBasic = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+
+/* Hand edits only make sense against the basic they were made for; a new basic starts the span afresh */
+function resetSpan(part, from, to, clearTyped) {
+  const inside = n => n.at >= from - EPS && n.at < to - EPS;
+  part.notes = part.notes.filter(n => !inside(n) || (!n.omit && !clearTyped));
+  if (clearTyped) part.techniques = part.techniques.filter(t => !inside(t));
+}
+
+export function setChordBasic(part, event, basic) {
+  if (!sameBasic(event.basic, basic)) resetSpan(part, event.at, event.at + event.dur, !!basic);
+  event.basic = basic;
+}
+
 export function putChordEvent(part, event) {
+  const previous = part.chords.find(e => same(e.at, event.at));
   part.chords = part.chords.filter(e => !same(e.at, event.at));
   for (const e of part.chords) {
     if (e.at < event.at - EPS && e.at + e.dur > event.at + EPS) e.dur = event.at - e.at;
   }
   const next = part.chords.filter(e => e.at > event.at + EPS).sort(byAt)[0];
   const dur = next ? Math.min(event.dur, next.at - event.at) : event.dur;
-  part.chords.push({ ...event, dur });
+  const placed = { ...event, dur, basic: previous ? previous.basic : null };
+  part.chords.push(placed);
   part.chords.sort(byAt);
+  if (previous) setChordBasic(part, placed, event.basic ?? null);
+  else {
+    resetSpan(part, placed.at, placed.at + dur, false);
+    placed.basic = event.basic ?? null;
+  }
 }
 
 export function chordEventAt(part, at) {
@@ -136,8 +157,10 @@ export function chordEventAt(part, at) {
 
 export function removeChordEvent(part, at) {
   const target = chordEventAt(part, at);
-  if (target) part.chords = part.chords.filter(e => e !== target);
-  return !!target;
+  if (!target) return false;
+  part.chords = part.chords.filter(e => e !== target);
+  resetSpan(part, target.at, target.at + target.dur, false);
+  return true;
 }
 
 /* Bring a chord from the library or the defaults into a tab */

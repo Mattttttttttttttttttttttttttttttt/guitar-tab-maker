@@ -4,7 +4,7 @@ import { openModal } from '../ui/modal.js';
 import { PART_KINDS, STRINGS, beatsPerBar, clone, partLabel, uid } from '../model.js';
 import { basicInput } from './basic-input.js';
 import { chordInput } from './chord-input.js';
-import { chordEventAt, putChordEvent } from './ops.js';
+import { chordEventAt, putChordEvent, setChordBasic } from './ops.js';
 
 const ATOMS = ['R', ...STRINGS];
 
@@ -175,7 +175,7 @@ export function partBasicDialog({ tab, libraryBasics, part, onApply }) {
 }
 
 export function applyPartBasic(part, basic) {
-  for (const event of part.chords) event.basic = basic ? clone(basic) : null;
+  for (const event of part.chords) setChordBasic(part, event, basic ? clone(basic) : null);
 }
 
 /* ── Duplicate part to… ── */

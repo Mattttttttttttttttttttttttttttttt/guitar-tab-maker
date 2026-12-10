@@ -3,6 +3,8 @@ import { beatsPerBar, partBars, resolvePart } from './model.js';
 const EPS = 1e-9;
 const LINK_LABELS = { hammer: 'H', pull: 'P', slide: 'S' };
 const SUFFIXES = { bend: '↑', vibrato: '~' };
+/* Held strums draw their dashes in the gap between the third and fourth strings */
+const STRUM_HOLD_ROW = 2.5;
 
 const key = (string, at) => `${string}@${at}`;
 
@@ -171,7 +173,7 @@ export function layoutPart(tab, part) {
         bar.rhythmTies.push({ r1: first, r2: to, row: Number.isFinite(row) ? row : 0 });
       } else if (t % groupLength < EPS || groupLength - (t % groupLength) < EPS) {
         const held = Math.floor((Math.min(end, t + (sounding.get(t) ?? 0)) - t) / groupLength + EPS) - 1;
-        const rows = [...marks.map(m => m.string), ...strums.map(m => (m.from + m.to) / 2)];
+        const rows = [...marks.map(m => m.string), ...(strums.length ? [STRUM_HOLD_ROW] : [])];
         for (let k = 1; k <= held && rows.length; k++) {
           const ratio = (t + k * groupLength - b * beats) / beats;
           rows.forEach(row => bar.holds.push({ ratio, row }));

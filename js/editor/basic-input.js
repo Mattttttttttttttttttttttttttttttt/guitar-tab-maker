@@ -1,5 +1,6 @@
 import { h } from '../ui/dom.js';
 import { input } from '../ui/forms.js';
+import { comboBox } from '../ui/combo.js';
 import { BASIC_CATALOG } from '../basic-catalog.js';
 import { compareNames } from '../model.js';
 
@@ -10,8 +11,6 @@ const PULL_TEXT = {
   library: 'This will pull in the basic from your library.',
   default: 'This will pull in the basic from the default basics.',
 };
-
-let listCount = 0;
 
 /* A basic by name, from this list first, then the library, then the default basics; a beginning of a name will do */
 export function findBasic(text, { own, library = [] }) {
@@ -36,27 +35,29 @@ export function findBasic(text, { own, library = [] }) {
 export function basicInput({ own, library = () => [], value = '', onResolve = () => {}, ...props }) {
   const status = h('div', { class: 'chord-status', 'aria-live': 'polite', hidden: true });
   const field = input({ value, autocomplete: 'off', ...props });
-  const names = h('datalist', { id: `basic-names-${listCount++}` });
-  field.setAttribute('list', names.id);
-  const el = h('div', { class: 'chord-input' }, field, names, status);
+  const combo = comboBox(field, () => {
+    const all = [...own(), ...library(), ...BASIC_CATALOG].map(b => b.name);
+    return [...new Set(all)].sort((a, b) => compareNames({ name: a }, { name: b }));
+  });
+  const el = h('div', { class: 'chord-input' }, combo.el, status);
   let timer = 0;
   let resolved = null;
 
   const lookup = () => findBasic(field.value, { own: own(), library: library() });
 
-  function fillNames() {
-    const all = [...own(), ...library(), ...BASIC_CATALOG].map(b => b.name);
-    names.replaceChildren(...[...new Set(all)].sort((a, b) => compareNames({ name: a }, { name: b })).map(name => h('option', { value: name })));
-  }
-
-  function showStatus() {
-    clearTimeout(timer);
-    const text = field.value.trim();
+  function resolve() {
     const found = lookup();
     if (found?.basic.id !== resolved?.id) {
       resolved = found?.basic ?? null;
       onResolve(resolved);
     }
+    return found;
+  }
+
+  function showStatus() {
+    clearTimeout(timer);
+    const text = field.value.trim();
+    const found = resolve();
     const notes = found ? [
       normal(found.basic.name) !== normal(text) && `Using ${found.basic.name}.`,
       PULL_TEXT[found.source],
@@ -75,7 +76,6 @@ export function basicInput({ own, library = () => [], value = '', onResolve = ()
   });
   field.addEventListener('blur', showStatus);
   field.addEventListener('change', showStatus);
-  fillNames();
   if (value) showStatus();
 
   return {
@@ -84,7 +84,7 @@ export function basicInput({ own, library = () => [], value = '', onResolve = ()
     /* { basic, pull } where pull is a basic to add to the tab, { basic: null } for none, or { error } */
     read() {
       if (!field.value.trim()) return { basic: null };
-      const found = lookup();
+      const found = resolve();
       if (!found) {
         showStatus();
         return { error: `“${field.value.trim()}” is not a basic.` };

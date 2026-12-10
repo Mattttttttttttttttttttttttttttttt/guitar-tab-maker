@@ -203,3 +203,33 @@ html.modal-open #nav { padding-right: var(--sbw, 0); }
 }
 .fab:hover { background: var(--accent-hover); transform: translateY(-1px); }
 .fab svg { width: 16px; height: 16px; display: block; }
+
+/* ── Suggestion dropdown ── */
+.combo { position: relative; }
+.combo .input { padding-right: 30px; }
+.combo-toggle {
+  position: absolute;
+  top: 0; right: 0; bottom: 0;
+  width: 30px;
+}
+.combo-toggle::after {
+  content: '';
+  position: absolute;
+  left: 50%; top: 50%;
+  margin: -2px 0 0 -4px;
+  border: 4px solid transparent;
+  border-top: 5px solid var(--text-muted);
+  border-bottom: 0;
+}
+.combo-list {
+  position: fixed;
+  z-index: 300;
+  overflow-y: auto;
+  padding: 4px;
+  background: var(--bg);
+  border: 1px solid var(--border-2);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+}
+.combo-item { padding: 7px 10px; font-size: 0.875rem; border-radius: 4px; cursor: pointer; }
+.combo-item:hover, .combo-item.active { background: var(--accent); color: var(--on-accent); }

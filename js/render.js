@@ -2,6 +2,7 @@ import { h } from './ui/dom.js';
 import { DEFAULT_TUNING } from './model.js';
 import { arrangeTab } from './arrange.js';
 import { chordDiagram, diagramHeight } from './diagram.js';
+import { ROW_PX, renderStaff } from './staff.js';
 
 const BEAT_PX = 24;
 const NOTE_GAP_PX = 16;
@@ -9,7 +10,9 @@ const CHORD_GAP_PX = 56;
 const FIRST_CHORD_CENTER_PX = 22;
 const REPEAT_PAD_PX = 28;
 const BAR_PAD_PX = 14;
-const LEAD_PX = 44;
+/* The system's opening line and TAB clef, with room for a time signature when one is shown */
+const LEAD_PX = 26;
+const LEAD_SIGNATURE_PX = 42;
 const LYRIC_PX = 14.4;
 const LYRIC_GAP_PX = 6;
 const LYRIC_EDGE_PX = 6;
@@ -20,12 +23,8 @@ const MIN_LAYOUT_PX = 470;
 const PRINT_WIDTH_PX = 664;
 const PAGE_CONTENT_PX = 950;
 const SYSTEM_GAP_PX = 20;
-const ROW_PX = 12;
 /* Printed string spacing of 2.23mm, as in the model tab */
 const PRINT_ZOOM = (2.23 * 96 / 25.4) / ROW_PX;
-const STEM_H_PX = 20;
-const STEM_GAP_PX = 5;
-const STAFF_ROWS = 5;
 const DIAGRAM_NAME_PX = 13;
 const DIAGRAM_GAP_PX = 4;
 
@@ -108,17 +107,20 @@ function measureBar(bar) {
   bar.minWidth = span + padLeft + padRight;
 }
 
+const leadWidth = bar => (bar.showSignature ? LEAD_SIGNATURE_PX : LEAD_PX);
+
 function breakRows(bars, width) {
-  const available = width - LEAD_PX;
   const rows = [];
   let row = [];
   let used = 0;
+  let lead = 0;
   for (const bar of bars) {
-    if (row.length && used + bar.minWidth > available) {
+    if (row.length && used + bar.minWidth > width - lead) {
       rows.push(row);
       row = [];
       used = 0;
     }
+    if (!row.length) lead = leadWidth(bar);
     row.push(bar);
     used += bar.minWidth;
   }
@@ -131,47 +133,7 @@ function breakRows(bars, width) {
 const vars = values => Object.entries(values).map(([k, v]) => `--${k}:${v}`).join(';');
 const at = (className, values, ...children) => h('span', { class: className, style: vars(values) }, ...children);
 
-function stemSegments(rows) {
-  const gap = `${STEM_GAP_PX}px`;
-  const tail = { a: STAFF_ROWS, ga: '0px', b: STAFF_ROWS, gb: 'var(--stem-h)' };
-  if (!rows.length) return [tail];
-
-  const segments = [];
-  rows.slice(0, -1).forEach((row, i) => {
-    const next = rows[i + 1];
-    if ((next - row) * ROW_PX - STEM_GAP_PX * 2 > 3) {
-      segments.push({ a: row, ga: gap, b: next, gb: `-${gap}` });
-    }
-  });
-  segments.push({ ...tail, a: rows[rows.length - 1], ga: gap });
-  return segments;
-}
-
-const staffLines = () => Array.from({ length: STAFF_ROWS + 1 }, (_, i) => at('staff-line', { i }));
-
 const edgeClass = edge => (edge ? ` edge-${edge}` : '');
-
-function renderStaff(bar, signature) {
-  const w = bar.warp;
-  const classes = ['bar-staff', bar.repeatStart && 'rep-start', bar.repeatEnd && 'rep-end'];
-  return h('div', { class: classes.filter(Boolean).join(' ') },
-    staffLines(),
-    bar.stems.flatMap(s => stemSegments(s.rows).map(seg => at('stem', { r: w(s.ratio), ...seg }))),
-    bar.beams.map(b => at('beam', { r1: w(b.r1), r2: w(b.r2), lvl: b.level })),
-    bar.flags.map(f => at('flag', { r: w(f.ratio), lvl: f.level })),
-    bar.arcs.map(a => at(`tab-arc${edgeClass(a.edge)}`, { r1: w(a.r1), r2: w(a.r2), i: a.string },
-      a.label && h('span', { class: 'tab-arc-label' }, a.label))),
-    bar.rhythmTies.map(t => at('rhythm-tie', { r1: w(t.r1), r2: w(t.r2), i: t.row })),
-    bar.rests.map(r => at(`tab-rest ${r.kind}`, { r: w(r.ratio) }, h('span', { class: 'rest-glyph' }), r.dot && h('span', { class: 'rest-dot' }))),
-    bar.holds.map(hd => at('tab-hold', { r: w(hd.ratio), i: hd.row })),
-    bar.strums.map(s => at(`tab-strum ${s.dir}${s.arp ? ' arp' : s.soft ? ' soft' : ''}`, { r: w(s.ratio), from: s.from, to: s.to })),
-    bar.marks.map(m => at(`tab-mark ${m.kind}`, { r: w(m.ratio), i: m.string }, m.kind === 'fret' && m.text)),
-    signature && renderSignature(signature));
-}
-
-function renderSignature(signature) {
-  return h('span', { class: 'tab-ts' }, h('span', {}, signature[0]), h('span', {}, signature[1]));
-}
 
 function renderMelody(bar) {
   const w = bar.warp;
@@ -196,36 +158,44 @@ function renderLyricLines(count, bar) {
     h('div', { class: 'bar-lyrics' }, (bar?.lyricLines[k] ?? []).map(l => at('lyric', { r: bar.warp(l.ratio), dx: `${l.dx}px` }, l.text))));
 }
 
-function renderBar(bar, rows, stretch, showSignature) {
-  const flex = stretch ? `${bar.minWidth} 0 ${bar.minWidth}px` : `0 0 ${bar.minWidth}px`;
-  return h('div', { class: 'tab-bar', style: `flex:${flex};--pad-l:${bar.padLeft}px;--pad-r:${bar.padRight}px` },
+function renderBar({ bar, w }, rows) {
+  return h('div', { class: 'tab-bar', style: `width:${w}px;--pad-l:${bar.padLeft}px;--pad-r:${bar.padRight}px` },
     h('div', { class: 'bar-diagrams' },
       bar.volta && renderVolta(bar.volta),
       bar.chords.map(c => at(`diagram-box${c.ratio === 0 ? ' first' : ''}`, { r: bar.warp(c.ratio) },
         h('span', { class: 'diagram-name' }, c.chord.name),
         chordDiagram(c.chord)))),
     h('div', { class: 'bar-body' },
-      renderStaff(bar, showSignature ? bar.signature : null),
+      h('div', { class: 'bar-staff' }),
       rows.melody && renderMelody(bar),
       renderLyricLines(rows.lyrics, bar)));
 }
 
-function renderLead(rows, signature) {
-  return h('div', { class: 'tab-lead' },
+function renderLead(rows, width) {
+  return h('div', { class: 'tab-lead', style: `width:${width}px` },
     h('div', { class: 'bar-diagrams' }),
     h('div', { class: 'bar-body lead-body' },
-      h('div', { class: 'bar-staff' },
-        staffLines(),
-        h('span', { class: 'tab-clef' }, h('span', {}, 'T'), h('span', {}, 'A'), h('span', {}, 'B')),
-        signature && renderSignature(signature)),
+      h('div', { class: 'bar-staff' }),
       rows.melody && h('div', { class: 'bar-melody' }),
       renderLyricLines(rows.lyrics)));
+}
+
+/* Bars take their minimum width; a stretched row shares the spare space in proportion, in whole pixels */
+function placeBars(bars, lead, width, stretch) {
+  const total = bars.reduce((sum, bar) => sum + bar.minWidth, 0);
+  const scale = stretch ? Math.max(1, (width - lead) / total) : 1;
+  let used = 0;
+  return bars.map((bar, i) => {
+    const x = lead + Math.round(used * scale);
+    used += bar.minWidth;
+    return { bar, x, w: lead + Math.round(used * scale) - x, signature: i > 0 && bar.showSignature ? bar.signature : null };
+  });
 }
 
 /* Arcs on the top string, or labelled ones on the next, rise above the staff */
 const hasTopArc = bar => bar.arcs.some(a => a.string === 0 || (a.string === 1 && a.label)) || bar.rhythmTies.some(t => t.row === 0);
 
-function renderSystem(bars, isLast) {
+function renderSystem(bars, isLast, width) {
   const rows = {
     melody: bars.some(b => b.melody.length > 0),
     lyrics: Math.max(0, ...bars.flatMap(b => b.lyricLines.map((line, k) => (line.length ? k + 1 : 0)))),
@@ -234,9 +204,13 @@ function renderSystem(bars, isLast) {
   const classes = ['tab-system', bars.some(hasTopArc) && 'has-top-arcs', bars.some(b => b.volta) && 'has-volta'];
   const tallest = Math.max(0, ...bars.flatMap(b => b.chords.map(c => diagramHeight(c.chord))));
   const diagramsHeight = tallest ? tallest + DIAGRAM_NAME_PX + DIAGRAM_GAP_PX : 0;
+  const lead = leadWidth(first);
+  const placed = placeBars(bars, lead, width, !isLast);
+  const end = placed.at(-1);
   return h('div', { class: classes.filter(Boolean).join(' '), style: `--diagrams-h:${diagramsHeight}px` },
-    renderLead(rows, first.showSignature ? first.signature : null),
-    bars.map((bar, i) => renderBar(bar, rows, !isLast, i > 0 && bar.showSignature)));
+    renderStaff({ width: end.x + end.w, lead: { signature: first.showSignature ? first.signature : null }, bars: placed }),
+    renderLead(rows, lead),
+    placed.map(item => renderBar(item, rows)));
 }
 
 function renderHead(tab) {
@@ -254,7 +228,7 @@ function renderHead(tab) {
 }
 
 export function mountTab(container, tab) {
-  const style = `--row:${ROW_PX}px;--stem-h:${STEM_H_PX}px`;
+  const style = `--row:${ROW_PX}px`;
   const screen = h('article', { class: 'tab tab-screen', style }, h('div', { class: 'tab-fit' }));
   const sheet = h('article', { class: 'tab tab-print', style }, h('div', { class: 'tab-fit' }));
   container.append(screen, sheet);
@@ -276,7 +250,7 @@ export function mountTab(container, tab) {
 
   const paint = (fit, { width, zoom, rows }) => {
     fit.style.cssText = `width:${width}px;zoom:${zoom}`;
-    fit.replaceChildren(renderHead(tab), ...rows.map((row, i) => renderSystem(row, i === rows.length - 1)));
+    fit.replaceChildren(renderHead(tab), ...rows.map((row, i) => renderSystem(row, i === rows.length - 1, width)));
   };
 
   /* The print copy is split into fixed pages so every device prints the same sheets */
@@ -306,19 +280,21 @@ export function mountTab(container, tab) {
       h('div', { class: 'page-number' }, String(i + 1)))));
   };
 
-  let drawnKey = '';
+  let drawn = { width: 0, key: '' };
   const keyOf = rows => rows.map(r => r.length).join();
+  const paintScreen = fit => {
+    drawn = { width: fit.width, key: keyOf(fit.rows) };
+    paint(screen.firstChild, fit);
+  };
   function draw() {
     lyricFont = getComputedStyle(screen).fontFamily;
-    const fit = screenFit();
-    drawnKey = keyOf(fit.rows);
-    paint(screen.firstChild, fit);
+    paintScreen(screenFit());
     paintSheet({ ...fitTo(PRINT_WIDTH_PX / PRINT_ZOOM), zoom: PRINT_ZOOM });
   }
 
   const observer = new ResizeObserver(() => {
     const fit = screenFit();
-    if (keyOf(fit.rows) !== drawnKey) draw();
+    if (fit.width !== drawn.width || keyOf(fit.rows) !== drawn.key) paintScreen(fit);
     else screen.firstChild.style.cssText = `width:${fit.width}px;zoom:${fit.zoom}`;
   });
   observer.observe(screen);
