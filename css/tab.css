@@ -58,6 +58,7 @@
 }
 .diagram-box.first { left: 0px; transform: none; }
 .tab-system.has-top-arcs .diagram-box { bottom: 5px; }
+.tab-system.has-tuplets .bar-staff { margin-bottom: 34px; }
 .diagram-name { font-size: 0.75rem; font-weight: 600; line-height: 12px; }
 .diagram { display: block; color: var(--ink); }
 
@@ -95,6 +96,7 @@
 .staff-svg .fret { font-size: 0.72rem; font-weight: 500; font-variant-numeric: lining-nums; }
 .staff-svg .sig { font-size: 0.95rem; font-weight: 700; }
 .staff-svg .clef { font-size: calc(var(--row) * 1.6); font-weight: 400; }
+.staff-svg .tuplet { font-size: 0.72rem; font-style: italic; font-weight: 600; }
 .staff-svg .arc-label { font-size: 0.6rem; font-weight: 700; dominant-baseline: alphabetic; }
 
 /* ── Jianpu melody ── */

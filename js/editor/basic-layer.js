@@ -1,5 +1,6 @@
 import { strumDirection } from '../model.js';
 import { prefs, tag } from './grid.js';
+import { THIRD, tripletAt } from './ops.js';
 
 const EPS = 1e-9;
 const NOTE_KEYS = { o: 0, i: 1, j: 2, n: 3, b: 4 };
@@ -16,6 +17,16 @@ const removeEvents = (state, items) => {
 const isTarget = (event, target) => event.kind === target.kind && sameAt(event, target.at) && (target.kind === 'strum' || event.lane === target.lane);
 
 /* ── Edits on a basic being drafted: { labels, events, length } ── */
+
+export function makeTriplet(state, items) {
+  const ordered = [...items].sort((a, b) => a.at - b.at);
+  const targets = ordered.map((item, index) => ({ event: findEvent(state, item), at: tripletAt(ordered[0].at, index) }));
+  for (const { event, at } of targets) {
+    event.at = at;
+    event.dur = THIRD;
+  }
+  state.events.sort(byAt);
+}
 
 export function putPluck(state, at, dur, lane) {
   state.events = state.events.filter(e => !(sameAt(e, at) && (e.kind === 'strum' || e.lane === lane)));
@@ -102,6 +113,19 @@ export function basicLayer(api, ctx) {
       s.events.sort(byAt);
     },
     snap: (row, at) => eventAt(Number(row.slice(4)), at)?.at ?? at,
+    selectionMenu(items) {
+      const starts = new Set(items.map(item => item.at.toFixed(6)));
+      const first = Math.min(...items.map(item => item.at));
+      if (items.length !== 3 || starts.size !== 3 || first + 1 > ctx.state().length + EPS) return [];
+      return [{
+        label: 'Make triplet',
+        onSelect: () => {
+          const ordered = [...items].sort((a, b) => a.at - b.at);
+          const moved = ordered.map((item, index) => ({ slot: item.slot, at: tripletAt(first, index) }));
+          api.keepSelection(moved, s => makeTriplet(s, items));
+        },
+      }];
+    },
     noteToken(key) {
       if (key === ' ') return laneIndex();
       return Object.hasOwn(NOTE_KEYS, key) && NOTE_KEYS[key] <= last() ? NOTE_KEYS[key] : undefined;

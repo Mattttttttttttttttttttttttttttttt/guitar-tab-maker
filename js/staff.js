@@ -15,6 +15,7 @@ const MARK_HALF_PX = 3.18;
 const ARC_TOP_PX = 10;
 const ARC_H_PX = 7;
 const LEVEL_ROWS = { clef: [0.95, 2.5, 4.05], signature: [1.5, 3.5], dots: [1.5, 3.5] };
+const TUPLET_OFFSET_PX = 8;
 const CLEF_X_PX = 14;
 const LEAD_SIGNATURE_X_PX = 30;
 const BAR_SIGNATURE_X_PX = 10;
@@ -112,7 +113,7 @@ function restShape(rest, x) {
 export function renderStaff({ width, lead, bars }) {
   const layers = {
     beamSoft: [], beamInk: [], stemSoft: [], stemInk: [], arcs: [], labels: [], rests: [], restDots: [],
-    holds: [], strumInk: [], strumDim: [], waves: [], crosses: [], frets: [], lines: [], text: [],
+    holds: [], tuplets: [], strumInk: [], strumDim: [], waves: [], crosses: [], frets: [], lines: [], text: [],
   };
   const strings = Array.from({ length: STAFF_ROWS + 1 }, (_, i) => `M0 ${rowY(i)}H${width}`).join('');
 
@@ -140,6 +141,8 @@ export function renderStaff({ width, lead, bars }) {
       const target = isSoftStem(bar, stem.ratio) ? layers.stemSoft : layers.stemInk;
       for (const [from, to] of stemSpans(stem.rows)) target.push(rect(px(stem.ratio) - 0.5, from, 1, to - from));
     }
+
+    for (const { r1, r2 } of bar.tuplets) layers.tuplets.push(`<text class="tuplet" x="${n((px(r1) + px(r2)) / 2)}" y="${STEM_BOTTOM + TUPLET_OFFSET_PX}">3</text>`);
 
     const addArc = (r1, r2, edge, row, label) => {
       const shape = arc(edge === 'left' ? x : px(r1), edge === 'right' ? x + w : px(r2), row);
@@ -201,6 +204,7 @@ export function renderStaff({ width, lead, bars }) {
     fill('ink', layers.strumInk), fill('dim', layers.strumDim), ...layers.waves,
     fill('line cross', layers.crosses),
     ...layers.frets,
+    ...layers.tuplets,
     fill('ink', layers.lines),
     ...layers.text,
   ].join('');

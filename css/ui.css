@@ -17,10 +17,9 @@
 .nav-logo {
   display: flex;
   align-items: center;
-  color: var(--accent-strong);
   text-decoration: none;
 }
-.nav-logo svg { width: 24px; height: 24px; display: block; }
+.nav-logo img { display: block; height: 28px; width: auto; }
 .nav-actions { display: flex; align-items: center; gap: 8px; }
 .nav-btn {
   display: inline-flex;

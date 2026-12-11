@@ -1,6 +1,8 @@
 import { beatsPerBar, partBars, resolvePart } from './model.js';
 
 const EPS = 1e-9;
+const THIRD = 1 / 3;
+const isThird = dur => Math.abs(dur - THIRD) < EPS;
 const LINK_LABELS = { hammer: 'H', pull: 'P', slide: 'S' };
 const SUFFIXES = { bend: '↑', vibrato: '~' };
 /* Held strums draw their dashes in the gap between the third and fourth strings */
@@ -46,10 +48,12 @@ export function layoutPart(tab, part) {
   const denominator = signature[1];
   const groupLength = denominator >= 8 ? (beats % 3 === 0 ? 3 : 2) : 1;
   const groupOf = at => Math.floor(at / groupLength + EPS);
+  /* A triplet note is written as if it were half as long again */
+  const notated = dur => dur * 4 / denominator * (isThird(dur) ? 1.5 : 1);
 
   const bars = Array.from({ length: partBars(tab, part) }, () => ({
     chords: [], marks: [], arcs: [], strums: [],
-    stems: [], beams: [], flags: [], rhythmTies: [], holds: [], rests: [],
+    stems: [], beams: [], flags: [], rhythmTies: [], holds: [], rests: [], tuplets: [],
     melody: [], melodyTies: [], dashes: [], underlines: [], lyrics: [],
   }));
   const locate = at => {
@@ -134,15 +138,24 @@ export function layoutPart(tab, part) {
 
   /* Rhythm stems and beams from the onsets in each bar */
   const rests = part.notes.filter(n => n.rest);
-  const restKinds = new Map(rests.map(r => [r.at, restShape(r.dur * 4 / denominator).kind]));
+  const restKinds = new Map(rests.map(r => [r.at, restShape(notated(r.dur)).kind]));
   const onsets = [...new Set([...unique.values(), ...rests].map(n => n.at))].sort((a, b) => a - b);
   const sounding = new Map();
   for (const rest of rests) {
     const spot = locate(rest.at);
-    if (spot) bars[spot.bar].rests.push({ ratio: spot.ratio, ...restShape(rest.dur * 4 / denominator) });
+    if (spot) bars[spot.bar].rests.push({ ratio: spot.ratio, ...restShape(notated(rest.dur)) });
     sounding.set(rest.at, Math.max(sounding.get(rest.at) ?? 0, rest.dur));
   }
   for (const note of unique.values()) sounding.set(note.at, Math.max(sounding.get(note.at) ?? 0, note.dur));
+  /* Three thirds of a beat in a row form a triplet, which is beamed as one */
+  const onsetNear = at => onsets.find(o => Math.abs(o - at) < EPS);
+  const tripleOf = new Map();
+  for (const t of onsets) {
+    if (tripleOf.has(t) || !isThird(sounding.get(t) ?? 0)) continue;
+    const group = [0, 1, 2].map(k => onsetNear(t + k * THIRD));
+    if (group.every(o => o !== undefined && isThird(sounding.get(o) ?? 0))) group.forEach(o => tripleOf.set(o, t));
+  }
+  const linked = (a, b) => b.flags && a.triple === b.triple && (a.triple !== undefined || groupOf(a.t) === groupOf(b.t));
   bars.forEach((bar, b) => {
     const times = onsets.filter(t => locate(t)?.bar === b);
     const barEnd = (b + 1) * beats;
@@ -151,13 +164,15 @@ export function layoutPart(tab, part) {
     times.forEach((t, i) => {
       const end = times[i + 1] ?? barEnd;
       const boundary = (groupOf(t) + 1) * groupLength;
-      const cut = !restKinds.has(t) && t - groupOf(t) * groupLength > EPS && Math.min(end, t + (sounding.get(t) ?? 0)) > boundary + EPS;
+      const third = isThird(sounding.get(t) ?? 0);
+      const cut = !third && !restKinds.has(t) && t - groupOf(t) * groupLength > EPS && Math.min(end, t + (sounding.get(t) ?? 0)) > boundary + EPS;
       const pieces = cut ? [{ t, end: boundary }, { t: boundary, end, tied: true }] : [{ t, end }];
       for (const piece of pieces) {
         items.push({
           t: piece.t,
           ratio: (piece.t - b * beats) / beats,
-          flags: flagsFor((piece.end - piece.t) * 4 / denominator),
+          flags: third ? flagsFor(notated(sounding.get(t))) : flagsFor((piece.end - piece.t) * 4 / denominator),
+          triple: tripleOf.get(t),
         });
       }
       const first = items.at(cut ? -2 : -1).ratio;
@@ -180,6 +195,10 @@ export function layoutPart(tab, part) {
         }
       }
     });
+    for (const first of items.filter(item => item.triple !== undefined && Math.abs(item.t - item.triple) < EPS)) {
+      const last = items.find(item => Math.abs(item.t - (first.t + 2 * THIRD)) < EPS);
+      if (last) bar.tuplets.push({ r1: first.ratio, r2: last.ratio });
+    }
     /* Rests of a quarter or longer stand alone; shorter ones keep a stem to carry beams */
     const bare = item => ['whole', 'half', 'quarter'].includes(restKinds.get(item.t)) && !stemRows.has(item.t);
     items.filter(item => !bare(item)).forEach(item => bar.stems.push({
@@ -191,7 +210,7 @@ export function layoutPart(tab, part) {
     while (i < items.length) {
       if (!items[i].flags) { i++; continue; }
       let j = i;
-      while (j + 1 < items.length && items[j + 1].flags && groupOf(items[j + 1].t) === groupOf(items[i].t)) j++;
+      while (j + 1 < items.length && linked(items[j], items[j + 1])) j++;
 
       if (j === i) {
         bar.flags.push({ ratio: items[i].ratio, level: items[i].flags });

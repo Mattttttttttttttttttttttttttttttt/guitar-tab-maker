@@ -247,6 +247,18 @@ export function partLayers(api, ctx) {
         else edit((p, t) => ops.removeNotes(t, p, note?.at ?? strum?.at ?? at, note ? string : null));
       }
     },
+    selectionMenu(items) {
+      const starts = new Set(items.map(item => item.at.toFixed(6)));
+      if (items.length !== 3 || starts.size !== 3) return [];
+      return [{
+        label: 'Make triplet',
+        onSelect: () => {
+          const ordered = [...items].sort((a, b) => a.at - b.at);
+          const moved = ordered.map((item, index) => ({ slot: item.slot, at: ops.tripletAt(ordered[0].at, index) }));
+          api.keepSelection(moved, (p, t) => ops.makeTriplet(t, p, items));
+        },
+      }];
+    },
     menu(row, at) {
       const p = part();
       const t = tab();

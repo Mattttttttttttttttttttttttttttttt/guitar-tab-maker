@@ -44,6 +44,7 @@ let clipboard = null;  /* [{ layer, slot, rows, rel, dur, data }] */
  *   commit?(tokens, at, dur)
  *   key?(e, key)       its own keys
  *   menu?(row, at)     context-menu items
+ *   selectionMenu?(items) context-menu items for a selection made only of this layer's items
  *   dblclick?(row, at)
  *   shiftVertical?(delta)
  *   status?()          text beside the toolbar
@@ -67,7 +68,8 @@ export function createGrid(config) {
 
   const laneEls = {};
   const lastAt = () => length() - STEP;
-  const clampAt = at => Math.max(0, Math.min(snap(at), lastAt()));
+  const clampAt = at => Math.max(0, Math.min(at, lastAt()));
+  const gridAt = at => clampAt(snap(at));
 
   /* Columns are a step wide. A beat that needs more room is stretched as a whole, so its notes stay in proportion */
   let offsets = [0];
@@ -150,8 +152,13 @@ export function createGrid(config) {
     state: (layerId, initial) => (cursor.layers[layerId] ??= initial),
     focus: () => grid.focus({ preventScroll: true }),
     refresh: () => refresh(),
-    advance: by => { cursor.at = clampAt(cursor.at + by); refresh(); config.sync?.(); },
-    moveTo: at => { cursor.at = clampAt(at); refresh(); config.sync?.(); },
+    advance: by => { cursor.at = gridAt(cursor.at + by); refresh(); config.sync?.(); },
+    moveTo: at => { cursor.at = gridAt(at); refresh(); config.sync?.(); },
+    keepSelection: (items, mutate) => {
+      cursor.selection = { items: remembered(items) };
+      cursor.at = clampAt(Math.min(...items.map(item => item.at)));
+      applyKeepingSelection([mutate]);
+    },
   };
   const layers = config.layers(api);
   const rowKeys = () => layers.flatMap(layer => layer.rows().map(row => row.key));
@@ -376,8 +383,10 @@ export function createGrid(config) {
   function pick(e, laneEl) {
     const rect = laneEl.getBoundingClientRect();
     cursor.row = laneEl.dataset.lane;
-    const at = clampAt(columnAt(e.clientX - rect.left) * STEP);
-    cursor.at = current().snap?.(cursor.row, at) ?? at;
+    const pixels = e.clientX - rect.left;
+    const time = beatAt(pixels);
+    const hit = current().snap?.(cursor.row, time);
+    cursor.at = hit == null || Math.abs(hit - time) < EPS ? gridAt(columnAt(pixels) * STEP) : clampAt(hit);
     refresh();
   }
 
@@ -444,7 +453,9 @@ export function createGrid(config) {
     e.preventDefault();
     pick(e, lane);
     api.focus();
-    const items = current().menu?.(cursor.row, cursor.at) ?? [];
+    const groups = byLayer(selectedItems());
+    const selection = groups.length === 1 ? groups[0][0].selectionMenu?.(groups[0][1]) ?? [] : [];
+    const items = [...selection, ...(current().menu?.(cursor.row, cursor.at) ?? [])];
     if (items.length) showMenu({ x: e.clientX, y: e.clientY, items, label: 'Note actions' });
   });
 

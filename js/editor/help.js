@@ -48,6 +48,7 @@ const HELP = {
       ['Enter', 'Move on without adding anything'],
       ['Delete, Backspace', 'Remove the note at the cursor'],
       ['Right-click a note', 'Hammer-on, pull-off, slide, bend, vibrato or tie'],
+      ['Right-click three selected notes', 'Make triplet: the three notes (each starting at a different time) become thirds of a beat, beginning where the first one starts, and are drawn beamed together under a 3'],
     ],
   },
   melody: {
@@ -109,6 +110,7 @@ HELP.basic = {
     ['Enter', 'Move on without adding anything'],
     ['Delete, Backspace', 'Remove the note or strum at the cursor'],
     ['Right-click a strum', 'Make it soft or harsh, set the lanes it starts and stops on, or delete it'],
+    ['Right-click three selected notes', 'Make triplet: the three notes (each starting at a different time) become thirds of a beat, beginning where the first one starts. The triplet has to fit inside the basic'],
   ],
 };
 

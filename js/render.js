@@ -201,7 +201,7 @@ function renderSystem(bars, isLast, width) {
     lyrics: Math.max(0, ...bars.flatMap(b => b.lyricLines.map((line, k) => (line.length ? k + 1 : 0)))),
   };
   const [first] = bars;
-  const classes = ['tab-system', bars.some(hasTopArc) && 'has-top-arcs', bars.some(b => b.volta) && 'has-volta'];
+  const classes = ['tab-system', bars.some(hasTopArc) && 'has-top-arcs', bars.some(b => b.tuplets.length) && 'has-tuplets', bars.some(b => b.volta) && 'has-volta'];
   const tallest = Math.max(0, ...bars.flatMap(b => b.chords.map(c => diagramHeight(c.chord))));
   const diagramsHeight = tallest ? tallest + DIAGRAM_NAME_PX + DIAGRAM_GAP_PX : 0;
   const lead = leadWidth(first);

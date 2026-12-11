@@ -1,6 +1,5 @@
-import { h, icon, svg } from './ui/dom.js';
+import { h, icon } from './ui/dom.js';
 import { openModal } from './ui/modal.js';
-import { LOGO } from './logo.js';
 
 const ROOT = new URL('../', import.meta.url);
 
@@ -48,11 +47,11 @@ function wireTips(root) {
   });
 }
 
-export function mountNav({ logo = LOGO } = {}) {
+export function mountNav() {
   const aboutBtn = h('button', { class: 'nav-btn', type: 'button' }, 'about');
   const nav = h('nav', { id: 'nav' },
     h('div', { class: 'nav-inner' },
-      h('a', { class: 'nav-logo', href: ROOT.href, 'aria-label': 'Home' }, svg(logo)),
+      h('a', { class: 'nav-logo', href: ROOT.href, 'aria-label': 'Home' }, h('img', { src: '/icons/logo.svg', alt: '' })),
       h('div', { class: 'nav-actions' },
         h('a', { class: 'nav-btn icon', href: new URL('library/', ROOT).href, 'aria-label': 'Library', title: 'Library' }, icon('heart')),
         aboutBtn)));

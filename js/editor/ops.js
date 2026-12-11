@@ -2,6 +2,7 @@ import { chordAt, compareChords, compareNames, uid } from '../model.js';
 
 const EPS = 1e-9;
 export const STEP = 0.25;
+export const THIRD = 1 / 3;
 const NUMBERED_KINDS = ['verse', 'chorus', 'pre-chorus', 'post-chorus', 'bridge'];
 
 const same = (a, b) => Math.abs(a - b) < EPS;
@@ -277,6 +278,39 @@ export function pasteItems(tab, part, entries, replaced) {
     part.notes.push(note);
   }
   part.notes.sort(byAt);
+}
+
+/* Three items become a triplet: each lasts a third of a beat, the first keeping its start */
+export const tripletAt = (start, index) => start + index * THIRD;
+
+export function makeTriplet(tab, part, items) {
+  const ordered = [...items].sort((a, b) => a.at - b.at);
+  const targets = ordered.map((item, index) => ({ item, at: tripletAt(ordered[0].at, index) }));
+  const found = targets.map(({ item }) => findNote(tab, part, item));
+  const frets = found.map(note => (note && isPluck(note) ? fretOf(tab, part, note) : null));
+  const linked = targets.map(({ item }, i) => (found[i]
+    ? part.techniques.filter(t => item.slot === `s${t.string}` && same(t.at, item.at))
+    : []));
+  omitGenerated(part, targets.filter((_, i) => !found[i]).flatMap(({ item }) => generatedNotes(item)));
+  targets.forEach(({ item, at }, i) => {
+    const note = found[i];
+    if (note) {
+      note.at = at;
+      note.dur = THIRD;
+      linked[i].forEach(technique => { technique.at = at; });
+      if (frets[i] != null) settleFret(tab, part, note, frets[i]);
+      return;
+    }
+    if (item.strings) {
+      part.notes.push({ ...strumFromGenerated(item, at), dur: THIRD });
+      return;
+    }
+    const created = { ...generatedNote(item, at), dur: THIRD };
+    settleFret(tab, part, created, item.fret);
+    part.notes.push(created);
+  });
+  part.notes.sort(byAt);
+  part.techniques.sort(byAt);
 }
 
 /* Chords, melody and lyrics are lists of events that start at a time */
