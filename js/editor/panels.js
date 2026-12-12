@@ -9,6 +9,8 @@ import { input } from '../ui/forms.js';
 import { basicDialog } from './basic-dialog.js';
 import { chordDialog, progressionDialog } from './library-dialogs.js';
 
+const DEFAULT_BAR_BEATS = 4;
+
 const upsert = (list, item) => {
   const i = list.findIndex(x => x.id === item.id);
   if (i < 0) list.push(item);
@@ -30,6 +32,7 @@ function basicSummary(basic) {
  * ctx.itemActions?.(kind, item) -> element[]
  * ctx.sectionActions?.(kind) -> element[]
  * ctx.extraChords?.() -> chords that searching may offer besides the built-in ones
+ * ctx.beatsPerBar?.() -> beats a new progression step lasts; 4 without it
  * ctx.expanded -> start with every section open
  * ctx.removeLabel, ctx.removeScope -> wording of the remove action
  */
@@ -37,6 +40,7 @@ export function mountLibraryPanels(host, ctx) {
   const sections = {};
   const removeLabel = ctx.removeLabel ?? 'Remove';
   const removeScope = ctx.removeScope ?? 'from this tab';
+  const barBeats = () => ctx.beatsPerBar?.() ?? DEFAULT_BAR_BEATS;
 
   function guardedDelete(kind, item) {
     const used = ctx.usages(kind, item.id);
@@ -76,7 +80,7 @@ export function mountLibraryPanels(host, ctx) {
 
   function progressionItem(progression) {
     const { chords } = ctx.read();
-    const label = progression.steps.map(s => `${chords.find(c => c.id === s.chord)?.name ?? '?'}${s.dur === 4 ? '' : ` ${s.dur}`}`).join(' · ');
+    const label = progression.steps.map(s => `${chords.find(c => c.id === s.chord)?.name ?? '?'}${s.dur === barBeats() ? '' : ` ${s.dur}`}`).join(' · ');
     return h('div', { class: 'item' },
       h('div', { class: 'item-main' },
         h('div', { class: 'item-name' }, progression.name),
@@ -85,6 +89,7 @@ export function mountLibraryPanels(host, ctx) {
         progression,
         chords,
         library: ctx.extraChords,
+        beats: barBeats(),
         onSave: putProgression,
       })));
   }
@@ -210,6 +215,7 @@ export function mountLibraryPanels(host, ctx) {
   define('progression', 'progressions', 'progressions', progressionItem, () => progressionDialog({
     chords: ctx.read().chords,
     library: ctx.extraChords,
+    beats: barBeats(),
     onSave: putProgression,
   }));
   define('basic', 'basics', 'basics', basicItem, () => basicDialog({ onSave: saved => ctx.change(data => putBasic(data, saved)) }));

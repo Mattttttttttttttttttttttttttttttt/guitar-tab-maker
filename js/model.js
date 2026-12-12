@@ -12,6 +12,7 @@ export function strumStrings(note, strings) {
 export const PART_KINDS = ['intro', 'verse', 'pre-chorus', 'chorus', 'post-chorus', 'bridge', 'interlude', 'outro', 'other'];
 export const DEFAULT_TUNING = ['E', 'B', 'G', 'D', 'A', 'E'];
 
+export const TAB_VERSION = 2;
 const EPS = 1e-9;
 
 export const clone = value => structuredClone(value);
@@ -38,7 +39,7 @@ export function defaultLibrary() {
 export function emptyTab(library) {
   const lib = clone(library);
   return {
-    v: 1,
+    v: TAB_VERSION,
     title: '',
     artist: '',
     tuning: [...DEFAULT_TUNING],
@@ -68,9 +69,10 @@ export function isValidCapo(text) {
 export const beatsPerBar = timeSignature => timeSignature[0];
 
 const SMALLEST_STEP = 0.25;
+const DISPLAY_DECIMALS = 3;
 
 function contentEnd(part) {
-  const spans = [...part.chords, ...part.notes.filter(n => !n.omit), ...(part.melody ?? [])].map(item => item.at + item.dur);
+  const spans = [...part.chords, ...part.notes, ...(part.melody ?? [])].map(item => item.at + item.dur);
   const lyrics = (part.lyrics ?? []).map(lyric => lyric.at + SMALLEST_STEP);
   return Math.max(0, ...spans, ...lyrics);
 }
@@ -142,6 +144,7 @@ function laneRange(from, to) {
 /* A strum names its direction; older ones imply it from the lanes it runs between */
 export const strumDirection = event => event.dir ?? (event.from <= event.to ? 'down' : 'up');
 
+/* The notes a basic writes over a chord, in the form of notes typed by hand */
 export function expandBasic({ basic, args, chord, start, dur }) {
   const notes = [];
   const warnings = [];
@@ -159,11 +162,23 @@ export function expandBasic({ basic, args, chord, start, dur }) {
 
   const unplayed = new Set();
   const play = (strings, at, length, strum, soft, arp) => {
-    for (const string of strings) {
-      const fret = chord.frets[string - 1];
-      if (fret == null) { unplayed.add(string); continue; }
-      notes.push({ at, dur: length, string, fret, generated: true, ...(strum && { strum }), ...(soft && { soft }), ...(arp && { arp }) });
+    const played = strings.filter(string => {
+      if (isPlayed(chord, string)) return true;
+      unplayed.add(string);
+      return false;
+    });
+    if (strum && played.length > 1) {
+      const low = Math.min(...played);
+      const high = Math.max(...played);
+      const down = strum === 'down';
+      notes.push({
+        at, dur: length, strum,
+        ...(low === 1 && high === 6 ? {} : { from: down ? low : high, to: down ? high : low }),
+        ...(soft && { soft }), ...(arp && { arp }),
+      });
+      return;
     }
+    for (const string of played) notes.push({ at, dur: length, string });
   };
 
   for (let loop = 0; loop < loops; loop++) {
@@ -212,49 +227,76 @@ function checkTechnique(technique, notes) {
   return { resolved: { ...technique, from, to, fromAt: previous.at } };
 }
 
-export function resolvePart(tab, part) {
+/* The notes a strum plays on a chord, one per string */
+function strumNotes(note, chord) {
+  return strumStrings(note, STRINGS).filter(string => isPlayed(chord, string)).map(string => ({
+    at: note.at, dur: note.dur, string, fret: chord.frets[string - 1], explicit: false, strum: note.strum,
+    ...(note.soft && { soft: true }), ...(note.arp && { arp: true }),
+  }));
+}
+
+/* What typed entries play, one note per string */
+function resolveTyped(tab, part, warn) {
   const chords = new Map(tab.chords.map(c => [c.id, c]));
-  const basics = new Map(tab.basics.map(b => [b.id, b]));
-  const generated = [];
   const notes = [];
-  const warnings = [];
-  const warn = (message, at) => warnings.push({ message, partId: part.id, at });
-
-  for (const event of part.chords) {
-    const chord = chords.get(event.chord);
-    if (!chord) { warn('A chord event refers to a missing chord.', event.at); continue; }
-    if (!event.basic) continue;
-    const basic = basics.get(event.basic.id);
-    if (!basic) { warn(`${chord.name} refers to a missing basic.`, event.at); continue; }
-    const result = expandBasic({ basic, args: event.basic.args, chord, start: event.at, dur: event.dur });
-    generated.push(...result.notes);
-    result.warnings.forEach(message => warn(message, event.at));
-  }
-
   for (const note of part.notes) {
-    if (note.rest || note.omit) continue;
+    if (note.rest) continue;
     const event = chordAt(part, note.at);
     const chord = event && chords.get(event.chord);
     if (note.strum) {
       if (!chord) { warn('A strum needs a chord above it.', note.at); continue; }
-      for (const played of strumStrings(note, STRINGS).filter(s => isPlayed(chord, s))) {
-        notes.push({ at: note.at, dur: note.dur, string: played, fret: chord.frets[played - 1], generated: false, explicit: false, strum: note.strum, ...(note.soft && { soft: true }), ...(note.arp && { arp: true }) });
-      }
+      notes.push(...strumNotes(note, chord));
       continue;
     }
     const string = note.string === 'R' ? chord?.root : note.string;
     if (!string) { warn('The root string needs a chord above the note.', note.at); continue; }
     const fret = note.fret ?? chord?.frets[string - 1] ?? null;
     if (fret == null) warn(`String ${string} has no fret here.`, note.at);
-    notes.push({ at: note.at, dur: note.dur, string, fret, generated: false, explicit: note.fret != null });
+    notes.push({ at: note.at, dur: note.dur, string, fret, explicit: note.fret != null });
+  }
+  return notes;
+}
+
+const rounded = beats => beats.toFixed(6);
+const signature = n => [rounded(n.at), rounded(n.dur), n.string, n.fret, n.strum ?? '', n.soft ? 1 : 0, n.arp ? 1 : 0].join('|');
+
+/*
+ * The basic whose notes fill a chord exactly as written: the one the chord was given,
+ * or any basic without variables. A basic is only a marker for a pattern; the notes belong to the part.
+ */
+function matchBasic(tab, part, event, notes) {
+  const chord = tab.chords.find(c => c.id === event.chord);
+  const end = event.at + event.dur;
+  if (!chord || part.notes.some(n => n.rest && n.at < end - EPS && n.at + n.dur > event.at + EPS)) return null;
+
+  const written = notes.filter(n => n.at >= event.at - EPS && n.at < end - EPS).map(signature).sort().join();
+  const candidates = [
+    ...(event.basic ? [event.basic] : []),
+    ...tab.basics.filter(b => !b.params.length).map(b => ({ id: b.id, args: [] })),
+  ];
+  for (const { id, args } of candidates) {
+    const basic = tab.basics.find(b => b.id === id);
+    if (!basic) continue;
+    const result = expandBasic({ basic, args, chord, start: event.at, dur: event.dur });
+    const expected = result.notes.flatMap(n => (n.strum ? strumNotes(n, chord) : [{
+      at: n.at, dur: n.dur, string: n.string, fret: chord.frets[n.string - 1],
+    }])).map(signature).sort().join();
+    if (expected && expected === written) return { basic, warnings: result.warnings };
+  }
+  return null;
+}
+
+export function resolvePart(tab, part) {
+  const chords = new Map(tab.chords.map(c => [c.id, c]));
+  const warnings = [];
+  const warn = (message, at) => warnings.push({ message, partId: part.id, at });
+
+  for (const event of part.chords) {
+    if (!chords.has(event.chord)) warn('A chord event refers to a missing chord.', event.at);
+    else if (event.basic && !tab.basics.some(b => b.id === event.basic.id)) warn(`${chords.get(event.chord).name} refers to a missing basic.`, event.at);
   }
 
-  /* Anything written into the part wins over what a basic generates */
-  const overwritten = g => part.notes.some(n => (n.omit && n.string === g.string && Math.abs(n.at - g.at) < EPS)
-    || (n.rest && g.at >= n.at - EPS && g.at < n.at + n.dur - EPS))
-    || notes.some(n => n.string === g.string && Math.abs(n.at - g.at) < EPS);
-  notes.push(...generated.filter(g => !overwritten(g)));
-  notes.sort(byTime);
+  const notes = resolveTyped(tab, part, warn).sort(byTime);
 
   for (const string of STRINGS) {
     const onString = notes.filter(n => n.string === string);
@@ -266,6 +308,14 @@ export function resolvePart(tab, part) {
     }
   }
 
+  const stamps = new Map();
+  for (const event of part.chords) {
+    const match = matchBasic(tab, part, event, notes);
+    if (!match) continue;
+    stamps.set(event, match.basic);
+    match.warnings.forEach(message => warn(message, event.at));
+  }
+
   const techniques = [];
   for (const technique of part.techniques) {
     const { message, resolved } = checkTechnique(technique, notes);
@@ -273,7 +323,46 @@ export function resolvePart(tab, part) {
     else techniques.push(resolved);
   }
   warnBarCoverage(tab, part, notes, warn);
-  return { notes, techniques, warnings };
+  return { notes, techniques, warnings, stamps };
+}
+
+/* ── Tabs written before basics became ordinary notes ── */
+
+export function upgradeTab(tab) {
+  if (tab.v !== 1) return tab;
+  tab.v = TAB_VERSION;
+  const chords = new Map(tab.chords.map(c => [c.id, c]));
+  const basics = new Map(tab.basics.map(b => [b.id, b]));
+  for (const part of tab.parts) {
+    const typed = resolveTyped(tab, { ...part, notes: part.notes.filter(n => !n.omit) }, () => {});
+    const silenced = (string, at) => part.notes.some(n => (n.omit && n.string === string && Math.abs(n.at - at) < EPS)
+      || (n.rest && at >= n.at - EPS && at < n.at + n.dur - EPS))
+      || typed.some(n => n.string === string && Math.abs(n.at - at) < EPS);
+    const written = [];
+    for (const event of part.chords) {
+      const chord = chords.get(event.chord);
+      const basic = event.basic && basics.get(event.basic.id);
+      if (!chord || !basic) continue;
+      for (const note of expandBasic({ basic, args: event.basic.args, chord, start: event.at, dur: event.dur }).notes) {
+        if (!note.strum) {
+          if (!silenced(note.string, note.at)) written.push(note);
+          continue;
+        }
+        const kept = strumNotes(note, chord).map(n => n.string).filter(string => !silenced(string, note.at));
+        if (kept.length === strumNotes(note, chord).length) written.push(note);
+        else if (kept.length > 1) {
+          const low = Math.min(...kept);
+          const high = Math.max(...kept);
+          const down = note.strum === 'down';
+          written.push({ ...note, from: down ? low : high, to: down ? high : low });
+        } else {
+          kept.forEach(string => written.push({ at: note.at, dur: note.dur, string }));
+        }
+      }
+    }
+    part.notes = [...part.notes, ...written].sort((a, b) => a.at - b.at);
+  }
+  return tab;
 }
 
 function coveredBeats(spans, start, end) {
@@ -302,7 +391,7 @@ function warnBarCoverage(tab, part, notes, warn) {
     for (let bar = 0; bar <= lastUsed; bar++) {
       const filled = filledBeats[bar];
       if (filled < perBar - EPS) {
-        warn(`${partLabel(part)}, bar ${bar + 1}: the ${name} fills ${filled} of ${perBar} beats.`, bar * perBar);
+        warn(`${partLabel(part)}, bar ${bar + 1}: the ${name} fills ${Number(filled.toFixed(DISPLAY_DECIMALS))} of ${perBar} beats.`, bar * perBar);
       }
     }
   }

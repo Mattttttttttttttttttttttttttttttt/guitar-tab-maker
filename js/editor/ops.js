@@ -1,4 +1,4 @@
-import { chordAt, compareChords, compareNames, uid } from '../model.js';
+import { STRINGS, chordAt, compareChords, compareNames, expandBasic, resolvePart, strumStrings, uid } from '../model.js';
 
 const EPS = 1e-9;
 export const STEP = 0.25;
@@ -18,50 +18,109 @@ export function stringOf(tab, part, note) {
 
 /* ── Guitar ── */
 
-export function putNote(part, note) {
-  part.notes = part.notes.filter(n => !(same(n.at, note.at) && (n.rest || n.strum || n.string === note.string)));
+const reach = note => note.at + note.dur;
+const rowsOf = (tab, part, note) => (note.rest ? STRINGS : note.strum ? strumStrings(note, STRINGS) : [stringOf(tab, part, note)]);
+const coversAt = (note, at) => note.at <= at + EPS && at < reach(note) - EPS;
+
+function discard(tab, part, notes) {
+  for (const note of notes) {
+    const string = stringOf(tab, part, note);
+    part.techniques = part.techniques.filter(t => !(same(t.at, note.at) && t.string === string));
+  }
+  part.notes = part.notes.filter(n => !notes.includes(n));
+}
+
+/*
+ * Two notes never share a string at the same time. What lies in the way of a claimed stretch is squeezed out of it:
+ * what began before the stretch is cut short, what began inside it is pushed back behind it.
+ * A rest has no attack, so one that surrounds the stretch keeps both of its sides.
+ */
+function squeeze(tab, part, claim, except = null) {
+  const end = claim.at + claim.dur;
+  const doomed = [];
+  const added = [];
+  for (const note of part.notes) {
+    const inTheWay = note !== except && note.at < end - EPS && reach(note) > claim.at + EPS
+      && rowsOf(tab, part, note).some(row => claim.rows.includes(row));
+    if (!inTheWay) continue;
+    const finish = reach(note);
+    if (note.at < claim.at - EPS) {
+      note.dur = claim.at - note.at;
+      if (note.rest && finish > end + EPS) added.push({ at: end, dur: finish - end, string: null, rest: true });
+    } else if (finish > end + EPS) {
+      const string = stringOf(tab, part, note);
+      for (const technique of part.techniques) {
+        if (same(technique.at, note.at) && technique.string === string) technique.at = end;
+      }
+      note.at = end;
+      note.dur = finish - end;
+    } else {
+      doomed.push(note);
+    }
+  }
+  discard(tab, part, doomed);
+  part.notes.push(...added);
+  part.notes.sort(byAt);
+  part.techniques.sort(byAt);
+}
+
+/* A note replaces what starts with it and squeezes out what it overlaps */
+function claim(tab, part, note) {
+  const rows = rowsOf(tab, part, note);
+  discard(tab, part, part.notes.filter(n => n !== note && same(n.at, note.at) && rowsOf(tab, part, n).some(row => rows.includes(row))));
+  squeeze(tab, part, { at: note.at, dur: note.dur, rows }, note);
+}
+
+function place(tab, part, note) {
+  claim(tab, part, note);
   part.notes.push(note);
   part.notes.sort(byAt);
 }
 
-export function putRest(tab, part, at, dur) {
-  removeNotes(tab, part, at, null);
-  part.notes.push({ at, dur, string: null, rest: true });
-  part.notes.sort(byAt);
+/* A strum covers the strings between its start and stop; no range means all of them */
+export function setStrumRange(tab, part, at, range) {
+  const strum = part.notes.find(n => n.strum && same(n.at, at));
+  if (range) [strum.from, strum.to] = range;
+  else { delete strum.from; delete strum.to; }
+  claim(tab, part, strum);
 }
 
-export function putStrum(tab, part, at, dur, strum, soft, arp) {
-  removeNotes(tab, part, at, null);
-  part.notes.push({ at, dur, strum, ...(soft && { soft }), ...(arp && { arp }) });
-  part.notes.sort(byAt);
-}
+export const putNote = place;
+export const putRest = (tab, part, at, dur) => place(tab, part, { at, dur, string: null, rest: true });
+export const putStrum = (tab, part, at, dur, strum, soft, arp) =>
+  place(tab, part, { at, dur, strum, ...(soft && { soft }), ...(arp && { arp }) });
 
 export function removeNotes(tab, part, at, string) {
-  const hit = n => !n.omit && same(n.at, at) && (string == null || stringOf(tab, part, n) === string);
-  const removed = part.notes.filter(hit);
-  for (const note of removed) {
-    const target = stringOf(tab, part, note);
-    part.techniques = part.techniques.filter(t => !(same(t.at, at) && t.string === target));
-  }
-  part.notes = part.notes.filter(n => !hit(n));
+  const removed = part.notes.filter(n => same(n.at, at) && (string == null || stringOf(tab, part, n) === string));
+  discard(tab, part, removed);
   return removed.length;
 }
 
-/* Silence notes a basic generates, without touching the basic */
-export function omitGenerated(part, generated) {
-  for (const note of generated) part.notes.push({ at: note.at, dur: note.dur, string: note.string, omit: true });
-  part.notes.sort(byAt);
+/* Delete cuts a held note short when the cursor is in its middle, and removes it when the cursor is at its start */
+export function trimAt(tab, part, at, string) {
+  const held = part.notes.filter(n => coversAt(n, at));
+  const target = held.find(n => !n.strum && !n.rest && stringOf(tab, part, n) === string)
+    ?? held.find(n => n.strum)
+    ?? held.find(n => n.rest);
+  if (!target) return;
+  if (target.at < at - EPS) target.dur = at - target.at;
+  else removeNotes(tab, part, target.at, target.strum || target.rest ? null : string);
 }
 
-export function extendNotes(part, at, by, length) {
-  let count = 0;
-  for (const note of part.notes) {
-    if (!note.omit && same(note.at + note.dur, at)) {
-      note.dur = Math.min(note.dur + by, length - note.at);
-      count++;
-    }
+/*
+ * Holding a note longer pushes back whatever followed it.
+ * With a selection only the selected notes are held, otherwise only the note on the cursor's string.
+ */
+export function extendNotes(tab, part, at, by, length, { selected, string }) {
+  const eligible = selected
+    ? note => selected.some(item => item.slot === slotOf(tab, part, note) && same(item.at, note.at))
+    : note => rowsOf(tab, part, note).includes(string);
+  for (const note of part.notes.filter(n => same(reach(n), at) && eligible(n))) {
+    const dur = Math.min(note.dur + by, length - note.at);
+    if (dur <= note.dur + EPS) continue;
+    squeeze(tab, part, { at, dur: dur - note.dur, rows: rowsOf(tab, part, note) }, note);
+    note.dur = dur;
   }
-  return count;
 }
 
 export function setTechnique(part, at, string, type) {
@@ -102,6 +161,18 @@ export function removeMelody(part, at) {
   return !!target;
 }
 
+/* Delete cuts a held melody note short when the cursor is in its middle */
+export function trimMelody(part, at) {
+  const target = melodyAt(part, at);
+  if (!target) return;
+  if (target.at < at - EPS) {
+    target.dur = at - target.at;
+    delete target.tie;
+  } else {
+    part.melody = part.melody.filter(m => m !== target);
+  }
+}
+
 export function extendMelody(part, at, by, length) {
   const previous = part.melody.find(m => same(m.at + m.dur, at));
   if (!previous) return false;
@@ -122,45 +193,68 @@ export function putLyric(part, at, text) {
 
 const sameBasic = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
-/* Hand edits only make sense against the basic they were made for; a new basic starts the span afresh */
-function resetSpan(part, from, to, clearTyped) {
-  const inside = n => n.at >= from - EPS && n.at < to - EPS;
-  part.notes = part.notes.filter(n => !inside(n) || (!n.omit && !clearTyped));
-  if (clearTyped) part.techniques = part.techniques.filter(t => !inside(t));
+function clearSpan(part, from, to) {
+  const inside = item => item.at >= from - EPS && item.at < to - EPS;
+  part.notes = part.notes.filter(n => !inside(n));
+  part.techniques = part.techniques.filter(t => !inside(t));
 }
 
-export function setChordBasic(part, event, basic) {
-  if (!sameBasic(event.basic, basic)) resetSpan(part, event.at, event.at + event.dur, !!basic);
+/* A basic is written into the part as ordinary notes, replacing whatever the chord spans */
+function writeBasic(tab, part, event, previousDur = event.dur) {
+  clearSpan(part, event.at, event.at + Math.max(event.dur, previousDur));
+  const chord = tab.chords.find(c => c.id === event.chord);
+  const basic = tab.basics.find(b => b.id === event.basic?.id);
+  if (!chord || !basic) return;
+  squeeze(tab, part, { at: event.at, dur: event.dur, rows: STRINGS });
+  part.notes.push(...expandBasic({ basic, args: event.basic.args, chord, start: event.at, dur: event.dur }).notes);
+  part.notes.sort(byAt);
+}
+
+/* Whether the notes under a chord are still exactly what its basic wrote */
+const unedited = (tab, part) => {
+  const { stamps } = resolvePart(tab, part);
+  return event => !!event.basic && stamps.has(event);
+};
+
+export function setChordBasic(tab, part, event, basic) {
+  const wasUnedited = unedited(tab, part)(event);
   event.basic = basic;
+  if (basic) writeBasic(tab, part, event);
+  else if (wasUnedited) clearSpan(part, event.at, event.at + event.dur);
 }
 
-export function putChordEvent(part, event) {
+export function putChordEvent(tab, part, event) {
+  const isUnedited = unedited(tab, part);
+  const before = new Map(part.chords.map(e => [e, { dur: e.dur, unedited: isUnedited(e) }]));
   const previous = part.chords.find(e => same(e.at, event.at));
-  part.chords = part.chords.filter(e => !same(e.at, event.at));
+  part.chords = part.chords.filter(e => e !== previous);
   for (const e of part.chords) {
     if (e.at < event.at - EPS && e.at + e.dur > event.at + EPS) e.dur = event.at - e.at;
   }
   const next = part.chords.filter(e => e.at > event.at + EPS).sort(byAt)[0];
   const dur = next ? Math.min(event.dur, next.at - event.at) : event.dur;
-  const placed = { ...event, dur, basic: previous ? previous.basic : null };
+  const placed = { ...event, dur, basic: event.basic ?? null };
   part.chords.push(placed);
   part.chords.sort(byAt);
-  if (previous) setChordBasic(part, placed, event.basic ?? null);
-  else {
-    resetSpan(part, placed.at, placed.at + dur, false);
-    placed.basic = event.basic ?? null;
+
+  for (const [e, was] of before) {
+    if (e !== previous && was.unedited && e.dur !== was.dur) writeBasic(tab, part, e, was.dur);
   }
+  const old = before.get(previous);
+  if (placed.basic && (!old || old.unedited || !sameBasic(previous.basic, placed.basic))) writeBasic(tab, part, placed, old?.dur);
+  else if (!placed.basic && old?.unedited) clearSpan(part, previous.at, previous.at + old.dur);
 }
 
 export function chordEventAt(part, at) {
   return part.chords.find(e => e.at <= at + EPS && at < e.at + e.dur - EPS) ?? null;
 }
 
-export function removeChordEvent(part, at) {
+export function removeChordEvent(tab, part, at) {
   const target = chordEventAt(part, at);
   if (!target) return false;
+  const wasUnedited = unedited(tab, part)(target);
   part.chords = part.chords.filter(e => e !== target);
-  resetSpan(part, target.at, target.at + target.dur, false);
+  if (wasUnedited) clearSpan(part, target.at, target.at + target.dur);
   return true;
 }
 
@@ -195,35 +289,12 @@ export const slotOf = (tab, part, note) => {
   return string ? `s${string}` : null;
 };
 
-const findNote = (tab, part, item) => part.notes.find(n => !n.omit && same(n.at, item.at) && slotOf(tab, part, n) === item.slot);
-const stringOfSlot = slot => Number(slot.slice(1));
-const generatedNote = (item, at = item.at) => ({ at, dur: item.dur, string: stringOfSlot(item.slot) });
-const generatedNotes = item => (item.strings ?? [stringOfSlot(item.slot)]).map(string => ({ at: item.at, dur: item.dur, string }));
-
-/* A strum a basic generated becomes a typed strum once it is moved or copied */
-function strumFromGenerated(item, at = item.at) {
-  const lo = Math.min(...item.strings);
-  const hi = Math.max(...item.strings);
-  const down = item.strum === 'down';
-  return {
-    at, dur: item.dur, strum: item.strum,
-    ...(item.soft && { soft: true }),
-    ...(item.arp && { arp: true }),
-    ...(lo === 1 && hi === 6 ? {} : { from: down ? hi : lo, to: down ? lo : hi }),
-  };
-}
+const findNote = (tab, part, item) => part.notes.find(n => same(n.at, item.at) && slotOf(tab, part, n) === item.slot);
 
 export function removeItems(tab, part, items) {
-  const doomed = new Set();
-  const generated = [];
-  for (const item of items) {
-    const note = findNote(tab, part, item);
-    if (note) doomed.add(note);
-    else generated.push(...generatedNotes(item));
-  }
+  const doomed = items.map(item => findNote(tab, part, item)).filter(Boolean);
   part.techniques = part.techniques.filter(t => !items.some(i => i.slot === `s${t.string}` && same(t.at, i.at)));
-  part.notes = part.notes.filter(n => !doomed.has(n));
-  omitGenerated(part, generated);
+  part.notes = part.notes.filter(n => !doomed.includes(n));
 }
 
 const fretAt = (tab, part, at, string) => tab.chords.find(c => c.id === chordAt(part, at)?.chord)?.frets[string - 1] ?? null;
@@ -238,33 +309,17 @@ function settleFret(tab, part, note, fret) {
 }
 
 export function moveItems(tab, part, items, delta, settle = true) {
-  const found = items.map(item => ({ item, note: findNote(tab, part, item) }));
-  const frets = found.map(({ note }) => (note && isPluck(note) ? fretOf(tab, part, note) : null));
-  const techniques = part.techniques.filter(t => found.some(({ item, note }) => note && item.slot === `s${t.string}` && same(t.at, item.at)));
-  const generated = found.filter(f => !f.note).map(f => f.item);
-  for (const { note } of found) if (note) note.at += delta;
+  const notes = items.map(item => findNote(tab, part, item)).filter(Boolean);
+  const frets = notes.map(note => (isPluck(note) ? fretOf(tab, part, note) : null));
+  const techniques = part.techniques.filter(t => items.some(item => item.slot === `s${t.string}` && same(t.at, item.at)));
+  for (const note of notes) note.at += delta;
   for (const technique of techniques) technique.at += delta;
-  if (settle) found.forEach(({ note }, i) => { if (note && frets[i] != null) settleFret(tab, part, note, frets[i]); });
-  omitGenerated(part, generated.flatMap(generatedNotes));
-  for (const item of generated) {
-    if (item.strings) {
-      part.notes.push(strumFromGenerated(item, item.at + delta));
-      continue;
-    }
-    const note = generatedNote(item, item.at + delta);
-    if (settle) settleFret(tab, part, note, item.fret);
-    part.notes.push(note);
-  }
+  if (settle) notes.forEach((note, i) => { if (frets[i] != null) settleFret(tab, part, note, frets[i]); });
   part.notes.sort(byAt);
 }
 
 export function copyItem(tab, part, item) {
   const note = findNote(tab, part, item);
-  if (!note && item.strings) {
-    const { at, ...strum } = strumFromGenerated(item);
-    return strum;
-  }
-  if (!note) return { dur: item.dur, string: stringOfSlot(item.slot), ...(item.fret != null && { fret: item.fret }) };
   const { at, ...rest } = note;
   const fret = isPluck(note) ? fretOf(tab, part, note) : null;
   return structuredClone({ ...rest, ...(fret != null && { fret }) });
@@ -285,29 +340,14 @@ export const tripletAt = (start, index) => start + index * THIRD;
 
 export function makeTriplet(tab, part, items) {
   const ordered = [...items].sort((a, b) => a.at - b.at);
-  const targets = ordered.map((item, index) => ({ item, at: tripletAt(ordered[0].at, index) }));
-  const found = targets.map(({ item }) => findNote(tab, part, item));
-  const frets = found.map(note => (note && isPluck(note) ? fretOf(tab, part, note) : null));
-  const linked = targets.map(({ item }, i) => (found[i]
-    ? part.techniques.filter(t => item.slot === `s${t.string}` && same(t.at, item.at))
-    : []));
-  omitGenerated(part, targets.filter((_, i) => !found[i]).flatMap(({ item }) => generatedNotes(item)));
-  targets.forEach(({ item, at }, i) => {
-    const note = found[i];
-    if (note) {
-      note.at = at;
-      note.dur = THIRD;
-      linked[i].forEach(technique => { technique.at = at; });
-      if (frets[i] != null) settleFret(tab, part, note, frets[i]);
-      return;
-    }
-    if (item.strings) {
-      part.notes.push({ ...strumFromGenerated(item, at), dur: THIRD });
-      return;
-    }
-    const created = { ...generatedNote(item, at), dur: THIRD };
-    settleFret(tab, part, created, item.fret);
-    part.notes.push(created);
+  const targets = ordered.map((item, index) => ({ item, at: tripletAt(ordered[0].at, index), note: findNote(tab, part, item) }));
+  const frets = targets.map(({ note }) => (isPluck(note) ? fretOf(tab, part, note) : null));
+  const linked = targets.map(({ item }) => part.techniques.filter(t => item.slot === `s${t.string}` && same(t.at, item.at)));
+  targets.forEach(({ at, note }, i) => {
+    note.at = at;
+    note.dur = THIRD;
+    linked[i].forEach(technique => { technique.at = at; });
+    if (frets[i] != null) settleFret(tab, part, note, frets[i]);
   });
   part.notes.sort(byAt);
   part.techniques.sort(byAt);

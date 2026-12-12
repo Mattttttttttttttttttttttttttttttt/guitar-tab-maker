@@ -5,7 +5,7 @@ import { confirmModal, field, iconButton, input, notice, select } from '../ui/fo
 import { openModal } from '../ui/modal.js';
 import { mountTab } from '../render.js';
 import {
-  DEFAULT_TUNING, PART_KINDS, clone, compareChords, compareNames, emptyTab, findUsages, isValidCapo, uid, validateTab,
+  DEFAULT_TUNING, PART_KINDS, beatsPerBar, clone, compareChords, compareNames, emptyTab, findUsages, isValidCapo, uid, validateTab,
 } from '../model.js';
 import {
   deleteTab, downloadTab, duplicateTab, getLibrary, isLocalId, loadTab, readTabFile, saveLibrary, saveTab,
@@ -173,6 +173,7 @@ function mount(tab) {
     usages: (kind, itemId) => findUsages(store.tab, kind, itemId),
     itemActions: (kind, item) => [toLibraryButton(kind, item)],
     extraChords: () => getLibrary().chords,
+    beatsPerBar: () => beatsPerBar(store.tab.timeSignature),
     sectionActions: kind => (kind === 'chord' ? [] : [fromLibraryButton(kind)]),
   });
 

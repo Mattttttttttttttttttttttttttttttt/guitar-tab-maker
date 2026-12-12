@@ -28,29 +28,6 @@ function lyricWidth(text) {
 
 /* The rows a typed strum covers, from its start and stop strings */
 const strumRows = note => strumStrings(note, STRINGS).map(s => `s${s}`);
-const rowsBetween = (lo, hi) => STRINGS.filter(s => s >= lo && s <= hi).map(s => `s${s}`);
-
-/* What a basic generated, with its strums gathered into one item each */
-function generatedView(tab, part) {
-  const generated = resolvePart(tab, part).notes.filter(n => n.generated);
-  const typed = new Set(part.notes.filter(n => n.strum && !n.omit).map(n => n.at));
-  const groups = new Map();
-  for (const note of generated) {
-    if (!note.strum || typed.has(note.at)) continue;
-    const id = `${note.at}`;
-    if (!groups.has(id)) groups.set(id, []);
-    groups.get(id).push(note);
-  }
-  const strums = [...groups.values()].filter(notes => notes.length > 1).map(notes => {
-    const strings = notes.map(n => n.string).sort((a, b) => a - b);
-    return {
-      slot: 'strum', at: notes[0].at, dur: notes[0].dur, strum: notes[0].strum, soft: !!notes[0].soft, arp: !!notes[0].arp,
-      strings, rows: rowsBetween(strings[0], strings.at(-1)), notes,
-    };
-  });
-  const grouped = new Set(strums.flatMap(s => s.notes));
-  return { strums, plain: generated.filter(n => !grouped.has(n)) };
-}
 
 /*
  * ctx: { tab(), part(), openChord(), openProgression() }
@@ -59,7 +36,6 @@ export function partLayers(api, ctx) {
   const { cursor } = api;
   const { tab, part } = ctx;
   const edit = api.edit;
-  let fretBuffer = { at: -1, string: 0, text: '', time: 0 };
 
   const delKey = key => key === 'Delete' || key === 'Backspace';
   const stringRow = () => Number(cursor.row.slice(1));
@@ -80,9 +56,10 @@ export function partLayers(api, ctx) {
     label: 'Chords',
     rows: () => [{ key: 'chord', label: 'Chords' }],
     render() {
+      const { stamps } = resolvePart(tab(), part());
       for (const event of part().chords) {
         const chord = tab().chords.find(c => c.id === event.chord);
-        const basic = event.basic && tab().basics.find(b => b.id === event.basic.id);
+        const basic = stamps.get(event);
         api.lane('chord').append(tag(h('div', {
           class: 'pe-item pe-chord-item', style: api.span(event.at, event.dur),
         }, h('span', { class: 'pe-chord-name' }, chord?.name ?? '?'), basic && h('span', { class: 'pe-chord-basic' }, basic.name)), 'chord', event.at));
@@ -98,7 +75,7 @@ export function partLayers(api, ctx) {
       } else if (delKey(key)) {
         e.preventDefault();
         const at = cursor.at;
-        edit(p => ops.removeChordEvent(p, at));
+        edit((p, t) => ops.removeChordEvent(t, p, at));
       }
     },
     menu(row, at) {
@@ -106,42 +83,36 @@ export function partLayers(api, ctx) {
       return [
         { label: event ? 'Edit chord…' : 'Chord here…', onSelect: ctx.openChord },
         { label: 'Apply progression…', onSelect: ctx.openProgression },
-        ...(event ? [{ label: 'Delete chord', onSelect: () => edit(p => ops.removeChordEvent(p, at)) }] : []),
+        ...(event ? [{ label: 'Delete chord', onSelect: () => edit((p, t) => ops.removeChordEvent(t, p, at)) }] : []),
       ];
     },
   };
 
   /* ── Guitar ── */
 
-  const noteCovering = (string, at) => part().notes.find(n => !n.omit &&
+  const noteCovering = (string, at) => part().notes.find(n =>
     ops.stringOf(tab(), part(), n) === string && n.at <= at + 1e-9 && at < n.at + n.dur - 1e-9) ?? null;
-  /* The generated notes under the cursor: a whole strum, or the one note */
-  const generatedCovering = (string, at) => {
-    const note = resolvePart(tab(), part()).notes.find(n =>
-      n.generated && n.string === string && n.at <= at + 1e-9 && at < n.at + n.dur - 1e-9);
-    if (!note) return null;
-    const strum = generatedView(tab(), part()).strums.find(s => s.notes.includes(note));
-    return strum ? { notes: strum.notes, strum: true } : { notes: [note], strum: false };
-  };
   const strumCovering = at => part().notes.find(n => n.strum && n.at <= at + 1e-9 && at < n.at + n.dur - 1e-9) ?? null;
 
+  /* Two digits typed in quick succession make one fret. The card is rebuilt after every edit, so the digits are remembered in the cursor */
   function typeFret(digit) {
     const now = Date.now();
     const string = stringRow();
-    const continuing = fretBuffer.at === cursor.at && fretBuffer.string === string && now - fretBuffer.time < FRET_WINDOW_MS;
-    let text = continuing ? fretBuffer.text + digit : digit;
+    const typing = api.state('fret', { at: -1, string: 0, text: '', time: 0 });
+    const continuing = typing.at === cursor.at && typing.string === string && now - typing.time < FRET_WINDOW_MS;
+    let text = continuing ? typing.text + digit : digit;
     if (Number(text) > MAX_FRET) text = digit;
-    fretBuffer = { at: cursor.at, string, text, time: now };
+    Object.assign(typing, { at: cursor.at, string, text, time: now });
 
     const fret = Number(text);
     const { at } = cursor;
     const dur = api.clampDur(prefs.dur);
     edit((p, t) => {
-      const target = p.notes.find(n => !n.omit && n.at === at && ops.stringOf(t, p, n) === string);
+      const target = p.notes.find(n => n.at === at && ops.stringOf(t, p, n) === string);
       if (target) {
         target.fret = fret;
       } else {
-        ops.putNote(p, { at, dur, string, fret });
+        ops.putNote(t, p, { at, dur, string, fret });
       }
     });
   }
@@ -160,15 +131,7 @@ export function partLayers(api, ctx) {
       /* × marks a note of the chord itself; a number is a fret that differs from it */
       const label = (string, at, fret) => (fret != null && fret === chordOf(at)?.frets[string - 1] ? '×' : fret ?? '');
 
-      const { strums, plain } = generatedView(t, p);
-      for (const strum of strums) {
-        api.lane(strum.rows[0])?.append(tag(api.strumEl(strum.at, strum.dur, strum.strum, strum.rows.length, strum.soft, strum.arp), 'strum', strum.at));
-      }
-      for (const note of plain) {
-        api.lane(`s${note.string}`)?.append(tag(api.noteEl(note, label(note.string, note.at, note.fret)), `s${note.string}`, note.at));
-      }
       for (const note of p.notes) {
-        if (note.omit) continue;
         if (note.rest) {
           for (const string of STRINGS) api.lane(`s${string}`).append(tag(h('div', { class: 'pe-item pe-rest', style: api.span(note.at, note.dur) }), 'rest', note.at));
         } else if (note.strum) {
@@ -186,26 +149,21 @@ export function partLayers(api, ctx) {
     items() {
       const t = tab();
       const p = part();
-      const typed = p.notes.filter(n => !n.omit).flatMap(note => {
+      return p.notes.flatMap(note => {
         const slot = ops.slotOf(t, p, note);
         if (!slot) return [];
         const rows = note.rest ? ALL_ROWS : note.strum ? strumRows(note) : [slot];
         return [{ slot, at: note.at, dur: note.dur, rows }];
       });
-      const { strums, plain } = generatedView(t, p);
-      const generated = plain.map(n => ({
-        slot: `s${n.string}`, at: n.at, dur: n.dur, rows: [`s${n.string}`], fret: n.fret,
-      }));
-      return [...typed, ...strums.map(({ notes, ...strum }) => strum), ...generated];
     },
     move: (items, delta, together) => (p, t) => ops.moveItems(t, p, items, delta, !together.includes('chords')),
     remove: items => (p, t) => ops.removeItems(t, p, items),
     copy: item => ops.copyItem(tab(), part(), item),
     paste: (entries, replaced) => (p, t) => ops.pasteItems(t, p, entries, replaced),
-    snap: (row, at) => (noteCovering(Number(row.slice(1)), at) ?? strumCovering(at) ?? generatedCovering(Number(row.slice(1)), at)?.notes[0])?.at ?? at,
+    snap: (row, at) => (noteCovering(Number(row.slice(1)), at) ?? strumCovering(at))?.at ?? at,
     noteToken: key => STRING_KEYS[key],
     commit(tokens, at, dur) {
-      edit(p => { for (const string of tokens) ops.putNote(p, { at, dur, string }); });
+      edit((p, t) => { for (const string of tokens) ops.putNote(t, p, { at, dur, string }); });
     },
     key(e, key) {
       const dur = api.clampDur(e.shiftKey ? 1 : prefs.dur);
@@ -225,14 +183,14 @@ export function partLayers(api, ctx) {
       } else if (key === 'x') {
         e.preventDefault();
         const string = stringRow();
-        edit(p => ops.putNote(p, { at, dur, string }));
+        edit((p, t) => ops.putNote(t, p, { at, dur, string }));
         api.advance(dur);
       } else if (digitOf(e) != null && !e.shiftKey) {
         e.preventDefault();
-        typeFret(digitOf(e));
+        if (!e.repeat) typeFret(digitOf(e));
       } else if (key === '-') {
         e.preventDefault();
-        edit(p => ops.extendNotes(p, at, prefs.dur, api.length()));
+        edit((p, t) => ops.extendNotes(t, p, at, prefs.dur, api.length(), { selected: cursor.selection?.items, string: stringRow() }));
         api.advance(prefs.dur);
       } else if (key === 'Enter') {
         e.preventDefault();
@@ -240,11 +198,7 @@ export function partLayers(api, ctx) {
       } else if (delKey(key)) {
         e.preventDefault();
         const string = stringRow();
-        const note = noteCovering(string, at);
-        const strum = !note && strumCovering(at);
-        const generated = !note && !strum && generatedCovering(string, at);
-        if (generated) edit(p => ops.omitGenerated(p, generated.notes));
-        else edit((p, t) => ops.removeNotes(t, p, note?.at ?? strum?.at ?? at, note ? string : null));
+        edit((p, t) => ops.trimAt(t, p, at, string));
       }
     },
     selectionMenu(items) {
@@ -265,25 +219,18 @@ export function partLayers(api, ctx) {
       const chordItem = { label: 'Chord here…', onSelect: ctx.openChord };
       const strum = strumCovering(at);
       if (strum) {
-        const down = strum.strum === 'down';
-        const [fullStart, fullStop] = down ? [6, 1] : [1, 6];
-        const range = strum.from != null && strum.to != null ? [strum.from, strum.to] : [fullStart, fullStop];
+        const covered = strumStrings(strum, STRINGS);
+        const [low, high] = [Math.min(...covered), Math.max(...covered)];
+        const range = strum.strum === 'down' ? [low, high] : [high, low];
         return [
           {
             label: 'Strings',
             fields: [{ label: 'Start', value: range[0] }, { label: 'Stop', value: range[1] }],
-            onApply: values => edit(part => {
-              const target = part.notes.find(n => n.strum && n.at === strum.at);
+            onApply: values => {
               const [from, to] = values.map(Number);
-              const valid = values.every(v => /^[1-6]$/.test(v));
-              if (!valid || (Math.min(from, to) === 1 && Math.max(from, to) === 6)) {
-                delete target.from;
-                delete target.to;
-              } else {
-                target.from = from;
-                target.to = to;
-              }
-            }),
+              const everything = !values.every(v => /^[1-6]$/.test(v)) || (Math.min(from, to) === 1 && Math.max(from, to) === 6);
+              edit((part, tb) => ops.setStrumRange(tb, part, strum.at, everything ? null : [from, to]));
+            },
           },
           {
             label: strum.soft ? 'Make harsh' : 'Make soft',
@@ -298,12 +245,7 @@ export function partLayers(api, ctx) {
         ];
       }
       const note = noteCovering(stringRow(), at);
-      if (!note) {
-        const generated = generatedCovering(stringRow(), at);
-        return generated
-          ? [{ label: generated.strum ? 'Delete strum' : 'Delete note', onSelect: () => edit(part => ops.omitGenerated(part, generated.notes)) }, chordItem]
-          : [chordItem];
-      }
+      if (!note) return [chordItem];
       const string = ops.stringOf(t, p, note);
       const hasPrevious = p.notes.some(n => ops.stringOf(t, p, n) === string && n.at < note.at);
       const current = p.techniques.find(x => x.at === note.at && x.string === string);
@@ -379,7 +321,7 @@ export function partLayers(api, ctx) {
       } else if (delKey(key)) {
         e.preventDefault();
         const at = cursor.at;
-        edit(p => ops.removeMelody(p, at));
+        edit(p => ops.trimMelody(p, at));
       }
     },
     menu(row, at) {
@@ -451,6 +393,7 @@ export function partLayers(api, ctx) {
       }));
     },
     dblclick: () => startLyric(''),
+    typeAhead: startLyric,
     key(e, key) {
       if (key === 'Enter' || key === 'x') {
         e.preventDefault();

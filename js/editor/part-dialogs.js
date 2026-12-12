@@ -1,7 +1,7 @@
 import { h } from '../ui/dom.js';
 import { field, formModal, input, notice, select } from '../ui/forms.js';
 import { openModal } from '../ui/modal.js';
-import { PART_KINDS, STRINGS, beatsPerBar, clone, partLabel, uid } from '../model.js';
+import { PART_KINDS, STRINGS, beatsPerBar, clone, partLabel, resolvePart, uid } from '../model.js';
 import { basicInput } from './basic-input.js';
 import { chordInput } from './chord-input.js';
 import { chordEventAt, putChordEvent, setChordBasic } from './ops.js';
@@ -12,7 +12,7 @@ const ATOMS = ['R', ...STRINGS];
 function argPickers(basic, current = []) {
   const host = h('div', { class: 'arg-pickers' });
   const groups = (basic?.params ?? []).map((param, i) => {
-    const chosen = new Set(current[i] ?? []);
+    const chosen = new Set(current?.[i] ?? []);
     const boxes = ATOMS.map(atom => {
       const box = h('input', { type: 'checkbox', checked: chosen.has(atom), 'aria-label': `${param}: ${atom === 'R' ? 'root' : `string ${atom}`}` });
       return { atom, box, label: h('label', { class: 'chip' }, box, h('span', {}, atom)) };
@@ -39,7 +39,7 @@ function basicPicker({ own, library }, selectedId, currentArgs) {
   };
   const name = basicInput({
     own, library, value: selected?.name ?? '', 'aria-label': 'Basic',
-    placeholder: 'Search basics, or leave empty for label only', onResolve: basic => show(basic),
+    placeholder: 'Search basics, or leave empty for label only', onResolve: (basic, args) => show(basic, args),
   });
   show(selected, currentArgs);
   return {
@@ -70,7 +70,9 @@ export function chordEventDialog({ tab, library, libraryBasics, part, at, onAppl
     'aria-label': 'Chord',
   });
   const dur = input({ type: 'number', min: 0.25, step: 0.25, value: existing && existing.at === at ? existing.dur : fallback, 'aria-label': 'Beats' });
-  const basic = basicPicker({ own: () => tab.basics, library: libraryBasics }, existing?.basic?.id, existing?.basic?.args);
+  const written = existing && resolvePart(tab, part).stamps.get(existing);
+  const remembered = written && existing.basic?.id === written.id ? existing.basic.args : [];
+  const basic = basicPicker({ own: () => tab.basics, library: libraryBasics }, written?.id, remembered);
 
   formModal({
     title: existing && existing.at === at ? 'Edit chord' : 'Chord here',
@@ -147,7 +149,7 @@ export function progressionApplyDialog({ tab, libraryBasics, at, onApply }) {
 export function applyProgression(tab, part, at, progression, basic) {
   let cursor = at;
   for (const step of progression.steps) {
-    putChordEvent(part, { at: cursor, dur: step.dur, chord: step.chord, basic: basic ? clone(basic) : null });
+    putChordEvent(tab, part, { at: cursor, dur: step.dur, chord: step.chord, basic: basic ? clone(basic) : null });
     cursor += step.dur;
   }
 }
@@ -174,8 +176,8 @@ export function partBasicDialog({ tab, libraryBasics, part, onApply }) {
   return modal;
 }
 
-export function applyPartBasic(part, basic) {
-  for (const event of part.chords) setChordBasic(part, event, basic ? clone(basic) : null);
+export function applyPartBasic(tab, part, basic) {
+  for (const event of part.chords) setChordBasic(tab, part, event, basic ? clone(basic) : null);
 }
 
 /* ── Duplicate part to… ── */

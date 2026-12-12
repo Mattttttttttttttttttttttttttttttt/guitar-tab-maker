@@ -123,7 +123,7 @@ export function buildPartCard(ctx, partId) {
         const write = (p, tab) => {
           if (pull.chord) ops.pullChord(tab, pull.chord);
           if (pull.basic) ops.pullBasic(tab, pull.basic);
-          ops.putChordEvent(p, event);
+          ops.putChordEvent(tab, p, event);
         };
         if (pull.chord || pull.basic) store.commit(tab => write(tab.parts.find(p => p.id === partId), tab));
         else edit(write);
@@ -155,7 +155,7 @@ export function buildPartCard(ctx, partId) {
       onApply: ({ basic, pull }) => {
         const write = (p, tab) => {
           if (pull) ops.pullBasic(tab, pull);
-          applyPartBasic(p, basic);
+          applyPartBasic(tab, p, basic);
         };
         if (pull) store.commit(tab => write(tab.parts.find(p => p.id === partId), tab));
         else edit(write);

@@ -16,6 +16,9 @@ export const prefs = { dur: 0.5, soft: false };
 
 export const keyOf = e => (e.key.length === 1 ? e.key.toLowerCase() : e.key);
 export const digitOf = e => e.code.match(/^(?:Digit|Numpad)(\d)$/)?.[1];
+const MODIFIER_KEYS = ['Shift', 'Control', 'Alt', 'Meta'];
+const TOGGLE_DELAY_MS = 250;
+
 export const printable = e => e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey;
 
 const durLabel = dur => (dur === 1 ? '1' : dur === 0.5 ? '½' : '¼');
@@ -261,6 +264,21 @@ export function createGrid(config) {
     refresh();
   }
 
+  /* In lyrics, F waits a moment: a key typed right after it makes F the first letter of a lyric instead */
+  let pendingToggle = null;
+
+  function flushToggle() {
+    if (!pendingToggle) return;
+    clearTimeout(pendingToggle.timer);
+    pendingToggle = null;
+    toggleDur();
+  }
+
+  function moveBy(sign, span) {
+    if (cursor.selection) moveSelection(sign * span);
+    else api.advance(sign * span);
+  }
+
   function toggleStrum() {
     prefs.soft = !prefs.soft;
     refresh();
@@ -361,8 +379,7 @@ export function createGrid(config) {
     if (!clipboard) return false;
     const keys = rowKeys();
     const entries = clipboard.map(entry => ({ ...entry, at: cursor.at + entry.rel }));
-    const fits = entries.every(entry => layers.some(layer => layer.id === entry.layer)
-      && entry.rows.every(row => keys.includes(row)) && entry.at + entry.dur <= length() + EPS);
+    const fits = entries.every(entry => layers.some(layer => layer.id === entry.layer) && entry.rows.every(row => keys.includes(row)));
     if (!fits) return true;
     const everything = allItems();
     const mutations = layers.flatMap(layer => {
@@ -430,10 +447,27 @@ export function createGrid(config) {
 
   const onDragEnd = () => endDrag(true);
 
+  /* Ctrl or Cmd with a click adds the item under the pointer to the selection, or takes it out */
+  function toggleSelected(e, laneEl) {
+    const row = laneEl.dataset.lane;
+    const time = beatAt(e.clientX - laneEl.getBoundingClientRect().left);
+    const hit = allItems().find(item => item.rows.includes(row) && item.at <= time + EPS && time < item.at + item.dur - EPS);
+    if (!hit) return;
+    const chosen = selectedItems();
+    const next = chosen.some(item => idOf(item) === idOf(hit)) ? chosen.filter(item => idOf(item) !== idOf(hit)) : [...chosen, hit];
+    cursor.selection = next.length ? { items: remembered(next) } : null;
+    refresh();
+  }
+
   grid.addEventListener('mousedown', e => {
     const lane = e.target.closest('.pe-lane[data-lane]');
     if (e.button !== 0 || !lane || e.target.closest('input')) return;
     e.preventDefault();
+    if (e.ctrlKey || e.metaKey) {
+      api.focus();
+      toggleSelected(e, lane);
+      return;
+    }
     pick(e, lane);
     api.focus();
     const origin = grid.getBoundingClientRect();
@@ -476,8 +510,26 @@ export function createGrid(config) {
     if (e.target.matches('input, select, textarea')) return;
     const key = keyOf(e);
 
+    if (pendingToggle && !MODIFIER_KEYS.includes(e.key)) {
+      const { text } = pendingToggle;
+      if (current().typeAhead && printable(e)) {
+        clearTimeout(pendingToggle.timer);
+        pendingToggle = null;
+        e.preventDefault();
+        current().typeAhead(text + e.key);
+        return;
+      }
+      flushToggle();
+    }
+
     if (e.ctrlKey || e.metaKey) {
-      if (e.shiftKey || e.altKey || !['c', 'x', 'v'].includes(key)) return;
+      if (e.altKey) return;
+      if (key === 'ArrowLeft' || key === 'ArrowRight') {
+        e.preventDefault();
+        moveBy(key === 'ArrowRight' ? 1 : -1, perBar());
+        return;
+      }
+      if (e.shiftKey || !['c', 'x', 'v'].includes(key)) return;
       const act = { c: copySelection, x: cutSelection, v: pasteAtCursor }[key];
       if (act()) e.preventDefault();
       return;
@@ -509,9 +561,7 @@ export function createGrid(config) {
       switch (key) {
         case 'ArrowRight':
         case 'ArrowLeft': {
-          const sign = key === 'ArrowRight' ? 1 : -1;
-          if (cursor.selection) moveSelection(sign * (e.shiftKey ? 1 : prefs.dur));
-          else api.advance(sign * prefs.dur);
+          moveBy(key === 'ArrowRight' ? 1 : -1, e.shiftKey ? 1 : prefs.dur);
           return true;
         }
         case 'PageDown': api.advance(perBar()); return true;
@@ -525,7 +575,10 @@ export function createGrid(config) {
           refresh();
           return true;
         }
-        case 'f': toggleDur(); return true;
+        case 'f':
+          if (layer.typeAhead) pendingToggle = { text: e.key, timer: setTimeout(flushToggle, TOGGLE_DELAY_MS) };
+          else toggleDur();
+          return true;
         case 'c':
           if (e.shiftKey || !config.openChord || layer.id === 'lyrics') return false;
           config.openChord();

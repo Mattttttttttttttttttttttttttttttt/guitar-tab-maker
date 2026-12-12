@@ -1,4 +1,4 @@
-import { clone, compareChords, compareNames, defaultLibrary, uid } from './model.js';
+import { TAB_VERSION, clone, compareChords, compareNames, defaultLibrary, uid, upgradeTab } from './model.js';
 
 const LIBRARY_KEY = 'gtm.library';
 const TAB_PREFIX = 'gtm.tab.';
@@ -64,10 +64,13 @@ export async function listMattTabs() {
 
 export async function loadTab(id) {
   if (!/^[\w-]+$/.test(id)) return null;
-  if (isLocalId(id)) return read(TAB_PREFIX + id);
+  if (isLocalId(id)) {
+    const stored = read(TAB_PREFIX + id);
+    return stored && upgradeTab(stored);
+  }
   try {
     const res = await fetch(new URL(`${id}.json`, TABS_DIR));
-    return res.ok ? { ...(await res.json()), id } : null;
+    return res.ok ? upgradeTab({ ...(await res.json()), id }) : null;
   } catch {
     return null;
   }
@@ -105,8 +108,8 @@ export function downloadTab(tab) {
 export async function readTabFile(file) {
   try {
     const data = JSON.parse(await file.text());
-    const valid = data?.v === 1 && ['chords', 'progressions', 'basics', 'parts'].every(k => Array.isArray(data[k]));
-    return valid ? data : null;
+    const valid = [1, TAB_VERSION].includes(data?.v) && ['chords', 'progressions', 'basics', 'parts'].every(k => Array.isArray(data[k]));
+    return valid ? upgradeTab(data) : null;
   } catch {
     return null;
   }

@@ -69,13 +69,13 @@ export function chordDialog({ chord, onSave }) {
 
 /* ── Progression ── */
 
-export function progressionDialog({ progression, chords, library, onSave }) {
+export function progressionDialog({ progression, chords, library, beats, onSave }) {
   const draft = progression ? clone(progression) : { id: uid('prog'), name: '', steps: [] };
   const name = input({ value: draft.name, placeholder: 'Auto', 'data-autofocus': true });
   const list = h('div', { class: 'step-list' });
   const rows = [];
 
-  function addRow(step = { chord: null, dur: 4 }) {
+  function addRow(step = { chord: null, dur: beats }) {
     const chord = chordInput({
       own: () => chords,
       library,
@@ -95,12 +95,26 @@ export function progressionDialog({ progression, chords, library, onSave }) {
   if (draft.steps.length) draft.steps.forEach(addRow);
   else addRow();
 
+  /* Up and down move to the same field of the row above or below */
+  list.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    const fieldsOf = entry => [entry.chord.field, entry.dur];
+    const index = rows.findIndex(entry => fieldsOf(entry).includes(e.target));
+    if (index < 0) return;
+    e.preventDefault();
+    const column = fieldsOf(rows[index]).indexOf(e.target);
+    const down = e.key === 'ArrowDown';
+    if (down && index === rows.length - 1) addRow();
+    const next = rows[index + (down ? 1 : -1)];
+    if (next) fieldsOf(next)[column].focus();
+  });
+
   const body = h('div', { class: 'form-body' },
     field('Name', name),
     h('div', { class: 'field' },
       h('span', { class: 'field-label' }, 'Chords and beats'),
       list,
-      h('button', { class: 'btn btn-small', type: 'button', onclick: () => addRow() }, 'Add chord')));
+      h('button', { class: 'btn btn-small', type: 'button', onclick: () => { addRow(); rows.at(-1).chord.field.focus(); } }, 'Add chord')));
 
   formModal({
     title: progression ? 'Edit progression' : 'New progression',

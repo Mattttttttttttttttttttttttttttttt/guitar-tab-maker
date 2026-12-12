@@ -10,6 +10,12 @@ function buildEntry(tab, part) {
   };
 }
 
+const hasLyrics = entry => entry.lyrics.some(bar => bar.length);
+const opensWithLyrics = entry => entry.lyrics[0].length > 0;
+
+/* Two parts share a repeat only if their lyric lines start together, or neither has any, so blank space never leaves a reader guessing */
+const sameLyricStart = (a, b) => opensWithLyrics(a) === opensWithLyrics(b) && (opensWithLyrics(a) || hasLyrics(a) === hasLyrics(b));
+
 function commonPrefix(a, b) {
   let n = 0;
   while (n < a.length && n < b.length && a[n] === b[n]) n++;
@@ -40,6 +46,7 @@ function splitEndings(first, second) {
   return [...head, ...tailOne, ...tailTwo];
 }
 
+/* A repeat plays twice, so at most two parts share one */
 export function arrangeTab(tab) {
   const entries = tab.parts.map(part => buildEntry(tab, part));
   const arranged = [];
@@ -49,14 +56,13 @@ export function arrangeTab(tab) {
     const entry = entries[i++];
     if (!entry.bars.length) continue;
 
-    let repeated = false;
-    while (i < entries.length && entries[i].bars.length === entry.bars.length
-      && commonPrefix(entry.prints, entries[i].prints) === entry.bars.length) {
-      addLyricLine(entry, entries[i], entry.bars.length);
-      repeated = true;
-      i++;
-    }
+    const next = entries[i];
+    const repeated = next && next.bars.length === entry.bars.length
+      && commonPrefix(entry.prints, next.prints) === entry.bars.length
+      && sameLyricStart(entry, next);
     if (repeated) {
+      addLyricLine(entry, next, entry.bars.length);
+      i++;
       entry.bars[0].repeatStart = true;
       entry.bars[entry.bars.length - 1].repeatEnd = true;
       arranged.push(...entry.bars);

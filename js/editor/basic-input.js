@@ -12,6 +12,15 @@ const PULL_TEXT = {
   default: 'This will pull in the basic from the default basics.',
 };
 
+/* "bg(4, 3, 2)" is a basic's name followed by the strings for its variables, one list for each */
+export function parseBasicCall(text) {
+  const open = text.indexOf('(');
+  if (open < 0) return { name: text, args: null };
+  const args = text.slice(open + 1).replace(/\).*$/, '').split(',').map(list => list.split(/[\s+&]+/)
+    .filter(Boolean).map(atom => (atom.toUpperCase() === 'R' ? 'R' : Number(atom))).filter(atom => atom === 'R' || (atom >= 1 && atom <= 6)));
+  return { name: text.slice(0, open), args };
+}
+
 /* A basic by name, from this list first, then the library, then the default basics; a beginning of a name will do */
 export function findBasic(text, { own, library = [] }) {
   const wanted = normal(text);
@@ -43,20 +52,35 @@ export function basicInput({ own, library = () => [], value = '', onResolve = ()
   let timer = 0;
   let resolved = null;
 
-  const lookup = () => findBasic(field.value, { own: own(), library: library() });
+  let resolvedArgs = null;
+
+  const lookup = () => findBasic(parseBasicCall(field.value).name, { own: own(), library: library() });
 
   function resolve() {
     const found = lookup();
-    if (found?.basic.id !== resolved?.id) {
+    const { args } = parseBasicCall(field.value);
+    const key = JSON.stringify(args);
+    if (found?.basic.id !== resolved?.id || (found && key !== resolvedArgs)) {
       resolved = found?.basic ?? null;
-      onResolve(resolved);
+      resolvedArgs = key;
+      onResolve(resolved, args);
     }
     return found;
   }
 
+  /* Once the typed name is exactly one basic and no other name begins with it, there is nothing left to wait for */
+  function resolveIfSettled() {
+    const wanted = normal(parseBasicCall(field.value).name);
+    if (!wanted) return;
+    const names = new Set([...own(), ...library(), ...BASIC_CATALOG].map(b => normal(b.name)));
+    const matching = [...names].filter(name => name.startsWith(wanted));
+    if (matching.length === 1 && matching[0] === wanted) resolve();
+  }
+
   function showStatus() {
     clearTimeout(timer);
-    const text = field.value.trim();
+    const { name } = parseBasicCall(field.value);
+    const text = name.trim();
     const found = resolve();
     const notes = found ? [
       normal(found.basic.name) !== normal(text) && `Using ${found.basic.name}.`,
@@ -73,6 +97,7 @@ export function basicInput({ own, library = () => [], value = '', onResolve = ()
     clearTimeout(timer);
     status.hidden = true;
     timer = setTimeout(showStatus, DELAY_MS);
+    resolveIfSettled();
   });
   field.addEventListener('blur', showStatus);
   field.addEventListener('change', showStatus);
