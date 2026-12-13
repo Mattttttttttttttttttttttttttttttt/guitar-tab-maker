@@ -20,8 +20,8 @@ const CLEF_X_PX = 14;
 const LEAD_SIGNATURE_X_PX = 30;
 const BAR_SIGNATURE_X_PX = 10;
 const EPS = 1e-6;
-const STAFF_H = STAFF_ROWS * ROW_PX + 1;
-const STEM_BOTTOM = STAFF_ROWS * ROW_PX + STEM_H_PX;
+const staffHeight = rows => rows * ROW_PX + 1;
+const stemBottom = rows => rows * ROW_PX + STEM_H_PX;
 
 const rowY = row => row * ROW_PX + 0.5;
 const n = value => Math.round(value * 1000) / 1000;
@@ -48,14 +48,15 @@ function beamPieces(bar, beam) {
   });
 }
 
-function stemSpans(rows) {
-  if (!rows.length) return [[rowY(STAFF_ROWS), STEM_BOTTOM]];
+function stemSpans(rows, staffRows) {
+  const bottom = stemBottom(staffRows);
+  if (!rows.length) return [[rowY(staffRows), bottom]];
   const spans = [];
   rows.slice(0, -1).forEach((row, i) => {
     const next = rows[i + 1];
     if ((next - row) * ROW_PX - STEM_GAP_PX * 2 > 3) spans.push([rowY(row) + STEM_GAP_PX, rowY(next) - STEM_GAP_PX]);
   });
-  spans.push([rowY(rows.at(-1)) + STEM_GAP_PX, STEM_BOTTOM]);
+  spans.push([rowY(rows.at(-1)) + STEM_GAP_PX, bottom]);
   return spans;
 }
 
@@ -110,14 +111,16 @@ function restShape(rest, x) {
  * stems, beams, arrows and marks that share a beat share exactly the same x.
  * `lead` is the opening line and clef; `bars` are { bar, x, w, signature }.
  */
-export function renderStaff({ width, lead, bars }) {
+export function renderStaff({ width, lead, bars, rows: staffRows = STAFF_ROWS, clef = true }) {
+  const STAFF_H = staffHeight(staffRows);
+  const STEM_BOTTOM = stemBottom(staffRows);
   const layers = {
     beamSoft: [], beamInk: [], stemSoft: [], stemInk: [], arcs: [], labels: [], rests: [], restDots: [],
     holds: [], tuplets: [], strumInk: [], strumDim: [], waves: [], crosses: [], frets: [], lines: [], text: [],
   };
-  const strings = Array.from({ length: STAFF_ROWS + 1 }, (_, i) => `M0 ${rowY(i)}H${width}`).join('');
+  const strings = Array.from({ length: staffRows + 1 }, (_, i) => `M0 ${rowY(i)}H${width}`).join('');
 
-  const letters = ['T', 'A', 'B'].map((letter, i) => `<text class="clef" x="${CLEF_X_PX}" y="${n(rowY(LEVEL_ROWS.clef[i]))}">${letter}</text>`);
+  const letters = (clef ? ['T', 'A', 'B'] : []).map((letter, i) => `<text class="clef" x="${CLEF_X_PX}" y="${n(rowY(LEVEL_ROWS.clef[i]))}">${letter}</text>`);
   layers.text.push(...letters);
   const signText = (signature, x) => signature.map((value, i) => `<text class="sig" x="${x}" y="${n(rowY(LEVEL_ROWS.signature[i]))}">${value}</text>`);
   if (lead.signature) layers.text.push(...signText(lead.signature, LEAD_SIGNATURE_X_PX));
@@ -139,7 +142,7 @@ export function renderStaff({ width, lead, bars }) {
     }
     for (const stem of bar.stems) {
       const target = isSoftStem(bar, stem.ratio) ? layers.stemSoft : layers.stemInk;
-      for (const [from, to] of stemSpans(stem.rows)) target.push(rect(px(stem.ratio) - 0.5, from, 1, to - from));
+      for (const [from, to] of stemSpans(stem.rows, staffRows)) target.push(rect(px(stem.ratio) - 0.5, from, 1, to - from));
     }
 
     for (const { r1, r2 } of bar.tuplets) layers.tuplets.push(`<text class="tuplet" x="${n((px(r1) + px(r2)) / 2)}" y="${STEM_BOTTOM + TUPLET_OFFSET_PX}">3</text>`);

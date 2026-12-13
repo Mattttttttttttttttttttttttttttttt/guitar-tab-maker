@@ -213,6 +213,27 @@ function renderSystem(bars, isLast, width) {
     placed.map(item => renderBar(item, rows)));
 }
 
+/* Bars laid out on their own at a fixed width, for pages that place them themselves */
+export function renderBarSystems(bars, width, fontHost) {
+  lyricFont = getComputedStyle(fontHost).fontFamily;
+  bars.forEach(measureBar);
+  return breakRows(bars, width).map(row => renderSystem(row, false, width));
+}
+
+export const BAR_LAYOUT_PX = MIN_LAYOUT_PX;
+
+/* One bar of staff with `strings` lines, drawn alone: { svg, width } */
+export function renderLoneStaff(bar, strings, fontHost) {
+  lyricFont = getComputedStyle(fontHost).fontFamily;
+  Object.assign(bar, { chords: [], lyricLines: [[]], showSignature: false });
+  measureBar(bar);
+  const width = bar.minWidth;
+  return {
+    width,
+    svg: renderStaff({ width, lead: { signature: null }, bars: [{ bar, x: 0, w: width, signature: null }], rows: strings - 1, clef: false }),
+  };
+}
+
 function renderHead(tab) {
   const standard = tab.tuning.join() === DEFAULT_TUNING.join();
   const lines = [
@@ -233,10 +254,14 @@ export function mountTab(container, tab) {
   const sheet = h('article', { class: 'tab tab-print', style }, h('div', { class: 'tab-fit' }));
   container.append(screen, sheet);
 
-  const bars = arrangeTab(tab);
-  bars.forEach((bar, i) => {
-    bar.showSignature = i === 0 || bars[i - 1].signature.join() !== bar.signature.join();
-  });
+  let bars = [];
+  const arrange = expanded => {
+    bars = arrangeTab(tab, expanded);
+    bars.forEach((bar, i) => {
+      bar.showSignature = i === 0 || bars[i - 1].signature.join() !== bar.signature.join();
+    });
+  };
+  arrange(new Set());
 
   /* Bars are laid out at a width of their own, then scaled to the space available */
   const fitTo = space => {
@@ -300,9 +325,17 @@ export function mountTab(container, tab) {
   observer.observe(screen);
   draw();
   document.fonts?.ready.then(draw);
-  return () => {
-    observer.disconnect();
-    screen.remove();
-    sheet.remove();
+  return {
+    screen,
+    bars: () => bars,
+    setExpanded(expanded) {
+      arrange(expanded);
+      draw();
+    },
+    destroy() {
+      observer.disconnect();
+      screen.remove();
+      sheet.remove();
+    },
   };
 }

@@ -46,10 +46,51 @@ function splitEndings(first, second) {
   return [...head, ...tailOne, ...tailTwo];
 }
 
-/* A repeat plays twice, so at most two parts share one */
-export function arrangeTab(tab) {
+const withoutRepeats = ({ repeatStart, repeatEnd, volta, repeatId, ...bar }) => bar;
+
+/* Each pass gets its own lyric line, and its own copies of the items the renderer adjusts */
+const playBar = (bar, pass) => ({
+  ...withoutRepeats(bar),
+  lyricLines: [(bar.lyricLines[pass] ?? bar.lyricLines[0]).map(item => ({ ...item }))],
+});
+
+/* Writes a repeat group out in playing order: head, first ending, head again, second ending */
+function unroll(group) {
+  const head = group.filter(bar => !bar.volta);
+  const ending = number => group.filter(bar => bar.volta?.number === number);
+  return [
+    ...head.map(bar => playBar(bar, 0)),
+    ...ending(1).map(bar => playBar(bar, 0)),
+    ...head.map(bar => playBar(bar, 1)),
+    ...ending(2).map(bar => playBar(bar, 0)),
+  ];
+}
+
+function unrollGroups(bars, expanded) {
+  const result = [];
+  for (let i = 0; i < bars.length;) {
+    const id = bars[i].repeatId;
+    if (id === undefined || !expanded.has(id)) {
+      result.push(bars[i++]);
+      continue;
+    }
+    let end = i;
+    while (end < bars.length && bars[end].repeatId === id) end++;
+    result.push(...unroll(bars.slice(i, end)));
+    i = end;
+  }
+  return result;
+}
+
+/* A repeat plays twice, so at most two parts share one. Ids in `expanded` name repeat groups to write out in full */
+export function arrangeTab(tab, expanded = new Set()) {
   const entries = tab.parts.map(part => buildEntry(tab, part));
   const arranged = [];
+  let groups = 0;
+  const markGroup = bars => {
+    const id = groups++;
+    bars.forEach(bar => { bar.repeatId = id; });
+  };
 
   let i = 0;
   while (i < entries.length) {
@@ -65,13 +106,18 @@ export function arrangeTab(tab) {
       i++;
       entry.bars[0].repeatStart = true;
       entry.bars[entry.bars.length - 1].repeatEnd = true;
+      markGroup(entry.bars);
       arranged.push(...entry.bars);
       continue;
     }
 
     const endings = i < entries.length ? splitEndings(entry, entries[i]) : null;
-    if (endings) i++;
+    if (endings) {
+      i++;
+      markGroup(endings);
+    }
     arranged.push(...(endings ?? entry.bars));
   }
-  return arranged;
+  arranged.forEach((bar, index) => { bar.origin = index; });
+  return expanded.size ? unrollGroups(arranged, expanded) : arranged;
 }

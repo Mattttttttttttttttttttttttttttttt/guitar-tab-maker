@@ -1,4 +1,4 @@
-import { beatsPerBar, partBars, resolvePart } from './model.js';
+import { LINE_BREAK, beatsPerBar, partBars, resolvePart, strumDirection } from './model.js';
 
 const EPS = 1e-9;
 const THIRD = 1 / 3;
@@ -42,8 +42,11 @@ function restShape(quarters) {
   return { kind, dot: quarters >= base * 1.5 - EPS && quarters < base * 2 - EPS };
 }
 
-export function layoutPart(tab, part) {
-  const signature = part.timeSignature || tab.timeSignature;
+/*
+ * Everything the staff shows, bar by bar, from notes that are already resolved.
+ * `chordMarks` are { at, id, chord } in time order; `rests` are the rest notes.
+ */
+function layoutResolved({ signature, count, notes, techniques, rests, chordMarks, melody: melodyNotes, lyrics }) {
   const beats = beatsPerBar(signature);
   const denominator = signature[1];
   const groupLength = denominator >= 8 ? (beats % 3 === 0 ? 3 : 2) : 1;
@@ -51,7 +54,7 @@ export function layoutPart(tab, part) {
   /* A triplet note is written as if it were half as long again */
   const notated = dur => dur * 4 / denominator * (isThird(dur) ? 1.5 : 1);
 
-  const bars = Array.from({ length: partBars(tab, part) }, () => ({
+  const bars = Array.from({ length: count }, () => ({
     chords: [], marks: [], arcs: [], strums: [],
     stems: [], beams: [], flags: [], rhythmTies: [], holds: [], rests: [], tuplets: [],
     melody: [], melodyTies: [], dashes: [], underlines: [], lyrics: [],
@@ -61,16 +64,12 @@ export function layoutPart(tab, part) {
     return bar >= 0 && bar < bars.length ? { bar, ratio: (at - bar * beats) / beats } : null;
   };
 
-  const { notes, techniques } = resolvePart(tab, part);
-
   /* Chord diagrams, only where the chord changes */
-  const chords = new Map(tab.chords.map(c => [c.id, c]));
   let previous = null;
-  for (const event of [...part.chords].sort((a, b) => a.at - b.at)) {
-    const chord = chords.get(event.chord);
-    if (!chord || event.chord === previous) continue;
-    previous = event.chord;
-    const spot = locate(event.at);
+  for (const { at, id, chord } of chordMarks) {
+    if (id === previous) continue;
+    previous = id;
+    const spot = locate(at);
     if (spot) bars[spot.bar].chords.push({ ratio: spot.ratio, chord });
   }
 
@@ -137,7 +136,6 @@ export function layoutPart(tab, part) {
   }
 
   /* Rhythm stems and beams from the onsets in each bar */
-  const rests = part.notes.filter(n => n.rest);
   const restKinds = new Map(rests.map(r => [r.at, restShape(notated(r.dur)).kind]));
   const onsets = [...new Set([...unique.values(), ...rests].map(n => n.at))].sort((a, b) => a - b);
   const sounding = new Map();
@@ -237,7 +235,7 @@ export function layoutPart(tab, part) {
 
   /* Jianpu melody row */
   const quarterBeats = denominator / 4;
-  const melody = [...(part.melody || [])]
+  const melody = [...melodyNotes]
     .sort((a, b) => a.at - b.at)
     .map(m => ({ ...m, spot: locate(m.at), ...rhythm(m.dur * 4 / denominator) }))
     .filter(m => m.spot);
@@ -283,10 +281,42 @@ export function layoutPart(tab, part) {
     }
   }
 
-  for (const lyric of part.lyrics) {
+  for (const lyric of lyrics) {
     const spot = locate(lyric.at);
-    if (spot) bars[spot.bar].lyrics.push({ ratio: spot.ratio, text: lyric.text });
+    const text = lyric.text.includes(LINE_BREAK) ? lyric.text.replaceAll(LINE_BREAK, '').trim() : lyric.text;
+    if (spot && text) bars[spot.bar].lyrics.push({ ratio: spot.ratio, text });
   }
 
   return { bars, beats };
+}
+
+export function layoutPart(tab, part) {
+  const { notes, techniques } = resolvePart(tab, part);
+  const known = new Map(tab.chords.map(c => [c.id, c]));
+  return layoutResolved({
+    signature: part.timeSignature || tab.timeSignature,
+    count: partBars(tab, part),
+    notes,
+    techniques,
+    rests: part.notes.filter(n => n.rest),
+    chordMarks: [...part.chords].sort((a, b) => a.at - b.at)
+      .filter(event => known.has(event.chord))
+      .map(event => ({ at: event.at, id: event.chord, chord: known.get(event.chord) })),
+    melody: part.melody || [],
+    lyrics: part.lyrics,
+  });
+}
+
+/* A basic drawn as one bar, with a line for each lane instead of each string */
+export function layoutBasic(basic) {
+  const notes = basic.events.flatMap(event => {
+    if (event.kind === 'pluck') return [{ at: event.at, dur: event.dur, string: event.lane + 1 }];
+    const [low, high] = [Math.min(event.from, event.to), Math.max(event.from, event.to)];
+    return Array.from({ length: high - low + 1 }, (_, i) => ({
+      at: event.at, dur: event.dur, string: low + i + 1, strum: strumDirection(event), soft: !!event.soft, arp: !!event.arp,
+    }));
+  });
+  const signature = [basic.length, 4];
+  const [bar] = layoutResolved({ signature, count: 1, notes, techniques: [], rests: [], chordMarks: [], melody: [], lyrics: [] }).bars;
+  return { ...bar, beats: basic.length, signature };
 }

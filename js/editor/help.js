@@ -76,6 +76,7 @@ const HELP = {
       ['Enter, Tab', 'Confirm the word and move on by one step'],
       ['Escape', 'Cancel'],
       ['Delete, Backspace', 'Remove the word at the cursor'],
+      ['^', 'Ends the line in the basic view after the bar that holds it, or starts the line there when the ^ comes first in a word. It never prints'],
     ],
   },
 };

@@ -10,6 +10,8 @@ export function strumStrings(note, strings) {
   return strings.filter(s => s >= lo && s <= hi);
 }
 export const PART_KINDS = ['intro', 'verse', 'pre-chorus', 'chorus', 'post-chorus', 'bridge', 'interlude', 'outro', 'other'];
+/* A lyric containing this ends its line in the basic view, and is never printed */
+export const LINE_BREAK = '^';
 export const DEFAULT_TUNING = ['E', 'B', 'G', 'D', 'A', 'E'];
 
 export const TAB_VERSION = 2;

@@ -1,3 +1,4 @@
+import { DEFAULT_BARS_PER_LINE } from '../basic-sheet.js';
 import { mountNav } from '../nav.js';
 import { h } from '../ui/dom.js';
 import { collapsible } from '../ui/collapse.js';
@@ -135,6 +136,9 @@ function mount(tab) {
       () => (bpmEl.value ? Number(bpmEl.value) : undefined));
     const bpmEl = bpm;
 
+    const lineBars = bind(input({ type: 'number', min: 1, max: 16, value: t.barsPerLine ?? '', placeholder: String(DEFAULT_BARS_PER_LINE), 'aria-label': 'Bars per lyric line' }), 'barsPerLine',
+      () => (lineBars.value ? Math.max(1, Math.round(Number(lineBars.value))) : undefined));
+
     const numerator = input({ type: 'number', min: 1, max: 16, value: t.timeSignature[0], 'aria-label': 'Beats per bar' });
     const denominator = select([2, 4, 8, 16].map(v => ({ value: v, label: String(v) })), t.timeSignature[1], { 'aria-label': 'Beat unit' });
     const applySignature = () => {
@@ -157,6 +161,7 @@ function mount(tab) {
         field('Artist', bind(input({ value: t.artist, 'aria-label': 'Artist' }), 'artist')),
         field('Key', bind(input({ value: t.key ?? '', placeholder: 'C', 'aria-label': 'Key' }), 'key')),
         field('BPM', bpm),
+        field('Bars per lyric line', lineBars),
         field('Time signature', h('div', { class: 'signature' }, numerator, h('span', {}, '/'), denominator)),
         field('Capo', h('div', {}, capo, capoNote))),
       h('div', { class: 'field' },
@@ -334,7 +339,7 @@ function mount(tab) {
   let disposePreview = null;
   let previewTimer = 0;
   function renderPreview() {
-    disposePreview?.();
+    disposePreview?.destroy();
     disposePreview = null;
     try {
       disposePreview = mountTab(previewHost, clone(store.tab));
