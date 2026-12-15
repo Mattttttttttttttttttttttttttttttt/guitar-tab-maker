@@ -46,6 +46,45 @@ function splitEndings(first, second) {
   return [...head, ...tailOne, ...tailTwo];
 }
 
+const slice = (entry, from, count) => ({
+  lyrics: entry.lyrics.slice(from, from + count),
+  bars: entry.bars.slice(from, from + count),
+});
+
+const sameRun = (prints, a, b, count) => {
+  for (let k = 0; k < count; k++) if (prints[a + k] !== prints[b + k]) return false;
+  return true;
+};
+
+/* Folds a part's own repeats, taking the longest stretch that is immediately played again */
+function foldWithin(entry, markGroup) {
+  const folded = [];
+  let at = 0;
+  while (at < entry.bars.length) {
+    let size = Math.floor((entry.bars.length - at) / 2);
+    let first = null;
+    let second = null;
+    for (; size >= 1; size--) {
+      if (!sameRun(entry.prints, at, at + size, size)) continue;
+      first = slice(entry, at, size);
+      second = slice(entry, at + size, size);
+      if (sameLyricStart(first, second)) break;
+      first = null;
+    }
+    if (!first) {
+      folded.push(entry.bars[at++]);
+      continue;
+    }
+    addLyricLine(first, second, size);
+    first.bars[0].repeatStart = true;
+    first.bars[size - 1].repeatEnd = true;
+    markGroup(first.bars);
+    folded.push(...first.bars);
+    at += size * 2;
+  }
+  return folded;
+}
+
 const withoutRepeats = ({ repeatStart, repeatEnd, volta, repeatId, ...bar }) => bar;
 
 /* Each pass gets its own lyric line, and its own copies of the items the renderer adjusts */
@@ -116,7 +155,7 @@ export function arrangeTab(tab, expanded = new Set()) {
       i++;
       markGroup(endings);
     }
-    arranged.push(...(endings ?? entry.bars));
+    arranged.push(...(endings ?? foldWithin(entry, markGroup)));
   }
   arranged.forEach((bar, index) => { bar.origin = index; });
   return expanded.size ? unrollGroups(arranged, expanded) : arranged;

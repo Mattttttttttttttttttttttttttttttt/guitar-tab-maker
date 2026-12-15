@@ -136,10 +136,10 @@ export function buildPartCard(ctx, partId) {
       tab: store.tab,
       libraryBasics: ctx.libraryBasics,
       at: cursor.at,
-      onApply: (progression, { basic, pull }) => {
+      onApply: (progression, { basic, pull, times }) => {
         const write = (p, tab) => {
           if (pull) ops.pullBasic(tab, pull);
-          applyProgression(tab, p, cursor.at, progression, basic);
+          cursor.at = applyProgression(tab, p, cursor.at, progression, basic, times);
         };
         if (pull) store.commit(tab => write(tab.parts.find(p => p.id === partId), tab));
         else edit(write);

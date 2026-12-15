@@ -188,10 +188,11 @@ export function partLayers(api, ctx) {
       } else if (digitOf(e) != null && !e.shiftKey) {
         e.preventDefault();
         if (!e.repeat) typeFret(digitOf(e));
-      } else if (key === '-') {
+      } else if (key === '-' || key === '_') {
         e.preventDefault();
-        edit((p, t) => ops.extendNotes(t, p, at, prefs.dur, api.length(), { selected: cursor.selection?.items, string: stringRow() }));
-        api.advance(prefs.dur);
+        const by = e.shiftKey ? 1 : prefs.dur;
+        edit((p, t) => ops.extendNotes(t, p, at, by, api.length(), { selected: cursor.selection?.items, string: stringRow() }));
+        api.advance(by);
       } else if (key === 'Enter') {
         e.preventDefault();
         api.advance(prefs.dur);
@@ -232,14 +233,14 @@ export function partLayers(api, ctx) {
               edit((part, tb) => ops.setStrumRange(tb, part, strum.at, everything ? null : [from, to]));
             },
           },
-          {
+          ...(strum.arp ? [] : [{
             label: strum.soft ? 'Make harsh' : 'Make soft',
             onSelect: () => edit(part => {
               const target = part.notes.find(n => n.strum && n.at === strum.at);
               if (target.soft) delete target.soft;
               else target.soft = true;
             }),
-          },
+          }]),
           { label: 'Delete strum', onSelect: () => edit((part, tb) => ops.removeNotes(tb, part, strum.at, null)) },
           chordItem,
         ];
@@ -310,11 +311,12 @@ export function partLayers(api, ctx) {
         const value = key === '[' ? -1 : 1;
         state.acc = state.acc === value ? 0 : value;
         api.refresh();
-      } else if (key === '-') {
+      } else if (key === '-' || key === '_') {
         e.preventDefault();
         const at = cursor.at;
-        edit(p => ops.extendMelody(p, at, prefs.dur, api.length()));
-        api.advance(prefs.dur);
+        const by = e.shiftKey ? 1 : prefs.dur;
+        edit(p => ops.extendMelody(p, at, by, api.length()));
+        api.advance(by);
       } else if (key === 'Enter') {
         e.preventDefault();
         api.advance(prefs.dur);

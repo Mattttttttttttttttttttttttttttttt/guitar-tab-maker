@@ -123,22 +123,24 @@ export function progressionApplyDialog({ tab, libraryBasics, at, onApply }) {
   function choose(progression) {
     chosen = progression;
     const picker = basicPicker({ own: () => tab.basics, library: libraryBasics }, '', []);
+    const times = input({ type: 'number', min: 1, step: 1, value: 1, 'aria-label': 'Times in a row' });
     const error = h('div', { class: 'form-error', role: 'alert', hidden: true });
     const form = h('form', { class: 'form', novalidate: true },
       h('h2', { class: 'form-title' }, progression.name),
-      h('div', { class: 'form-body' }, picker.el),
+      h('div', { class: 'form-body' }, picker.el, field('Times in a row', times)),
       error,
       h('div', { class: 'form-actions' }, h('span', { class: 'spacer' }),
         h('button', { class: 'btn btn-primary', type: 'submit' }, 'Apply')));
     form.addEventListener('submit', e => {
       e.preventDefault();
       const picked = picker.read();
-      if (picked.error) {
-        error.textContent = picked.error;
+      const count = Number(times.value);
+      if (picked.error || !Number.isInteger(count) || count < 1) {
+        error.textContent = picked.error ?? 'Times in a row must be a whole number of at least 1.';
         error.hidden = false;
         return;
       }
-      finish(picked);
+      finish({ ...picked, times: count });
       modal.close();
     });
     pickView.replaceWith(form);
@@ -146,12 +148,25 @@ export function progressionApplyDialog({ tab, libraryBasics, at, onApply }) {
   }
 }
 
-export function applyProgression(tab, part, at, progression, basic) {
+/* Where in the basic's pattern a chord begins when the pattern runs on through the whole progression */
+function phaseAt(elapsed, length) {
+  const phase = elapsed % length;
+  return length - phase < 1e-6 ? 0 : phase;
+}
+
+/* Returns the beat where the last repetition ends */
+export function applyProgression(tab, part, at, progression, basic, times = 1) {
+  const length = basic && tab.basics.find(b => b.id === basic.id)?.length;
   let cursor = at;
-  for (const step of progression.steps) {
-    putChordEvent(tab, part, { at: cursor, dur: step.dur, chord: step.chord, basic: basic ? clone(basic) : null });
-    cursor += step.dur;
+  for (let round = 0; round < times; round++) {
+    for (const step of progression.steps) {
+      const event = { at: cursor, dur: step.dur, chord: step.chord, basic: basic ? clone(basic) : null };
+      if (length > 0) event.phase = phaseAt(cursor - at, length);
+      putChordEvent(tab, part, event);
+      cursor += step.dur;
+    }
   }
+  return cursor;
 }
 
 /* ── One basic for every chord of a part ── */
@@ -185,11 +200,10 @@ export function applyPartBasic(tab, part, basic) {
 export function duplicatePartDialog({ tab, part, onApply }) {
   const kind = select(PART_KINDS.map(k => ({ value: k, label: k })), part.kind, { 'data-autofocus': true, 'aria-label': 'Part type' });
   const number = input({ type: 'number', min: 1, value: part.number ? part.number + 1 : '', 'aria-label': 'Part number' });
-  const index = tab.parts.indexOf(part);
   const where = select([
     { value: 0, label: 'At the start' },
     ...tab.parts.map((p, i) => ({ value: i + 1, label: `After ${partLabel(p)}` })),
-  ], index + 1, { 'aria-label': 'Position' });
+  ], tab.parts.length, { 'aria-label': 'Position' });
 
   formModal({
     title: 'Duplicate part to',

@@ -109,13 +109,15 @@ export function trimAt(tab, part, at, string) {
 
 /*
  * Holding a note longer pushes back whatever followed it.
- * With a selection only the selected notes are held, otherwise only the note on the cursor's string.
+ * With a selection only the selected notes are held. Otherwise a lone note ending at the cursor is
+ * held whichever string the cursor is on, and among several only the one on the cursor's string.
  */
 export function extendNotes(tab, part, at, by, length, { selected, string }) {
+  const ending = part.notes.filter(n => same(reach(n), at));
   const eligible = selected
     ? note => selected.some(item => item.slot === slotOf(tab, part, note) && same(item.at, note.at))
-    : note => rowsOf(tab, part, note).includes(string);
-  for (const note of part.notes.filter(n => same(reach(n), at) && eligible(n))) {
+    : ending.length === 1 ? () => true : note => rowsOf(tab, part, note).includes(string);
+  for (const note of ending.filter(eligible)) {
     const dur = Math.min(note.dur + by, length - note.at);
     if (dur <= note.dur + EPS) continue;
     squeeze(tab, part, { at, dur: dur - note.dur, rows: rowsOf(tab, part, note) }, note);
@@ -191,8 +193,6 @@ export function putLyric(part, at, text) {
 
 /* ── Chord events ── */
 
-const sameBasic = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
-
 function clearSpan(part, from, to) {
   const inside = item => item.at >= from - EPS && item.at < to - EPS;
   part.notes = part.notes.filter(n => !inside(n));
@@ -205,8 +205,8 @@ function writeBasic(tab, part, event, previousDur = event.dur) {
   const chord = tab.chords.find(c => c.id === event.chord);
   const basic = tab.basics.find(b => b.id === event.basic?.id);
   if (!chord || !basic) return;
-  squeeze(tab, part, { at: event.at, dur: event.dur, rows: STRINGS });
-  part.notes.push(...expandBasic({ basic, args: event.basic.args, chord, start: event.at, dur: event.dur }).notes);
+  if (event.phase === undefined) squeeze(tab, part, { at: event.at, dur: event.dur, rows: STRINGS });
+  part.notes.push(...expandBasic({ basic, args: event.basic.args, chord, start: event.at, dur: event.dur, phase: event.phase }).notes);
   part.notes.sort(byAt);
 }
 
@@ -241,7 +241,7 @@ export function putChordEvent(tab, part, event) {
     if (e !== previous && was.unedited && e.dur !== was.dur) writeBasic(tab, part, e, was.dur);
   }
   const old = before.get(previous);
-  if (placed.basic && (!old || old.unedited || !sameBasic(previous.basic, placed.basic))) writeBasic(tab, part, placed, old?.dur);
+  if (placed.basic) writeBasic(tab, part, placed, old?.dur);
   else if (!placed.basic && old?.unedited) clearSpan(part, previous.at, previous.at + old.dur);
 }
 

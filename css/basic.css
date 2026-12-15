@@ -54,7 +54,6 @@
 
 /* ── Controls ── */
 .view-actions .btn { justify-content: center; }
-.view-actions [hidden] { display: none !important; }
 .view-select {
   appearance: none;
   padding-right: 32px;

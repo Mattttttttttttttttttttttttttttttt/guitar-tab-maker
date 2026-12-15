@@ -3,7 +3,7 @@ import { collapsible } from '../ui/collapse.js';
 import { confirmModal, iconButton, notice } from '../ui/forms.js';
 import { chordDiagram } from '../diagram.js';
 import { CHORD_CATALOG, searchChords } from '../chord-catalog.js';
-import { compareChords, compareNames, defaultBasics } from '../model.js';
+import { compareChords, compareNames, defaultBasics, uid } from '../model.js';
 import { formatVariables } from './lane-label.js';
 import { input } from '../ui/forms.js';
 import { basicDialog } from './basic-dialog.js';
@@ -100,18 +100,29 @@ export function mountLibraryPanels(host, ctx) {
     return [...own, ...defaultBasics().filter(basic => !own.some(b => b.id === basic.id))].sort(compareNames);
   };
 
+  const duplicateBasic = basic => basicDialog({
+    basic: { ...structuredClone(basic), id: uid('basic'), name: `${basic.name} copy` },
+    title: 'Duplicate basic',
+    onSave: saved => ctx.change(data => putBasic(data, saved)),
+  });
+
   function basicItem(basic) {
     const added = ctx.read().basics.some(b => b.id === basic.id);
+    const duplicate = iconButton('duplicate', `Duplicate ${basic.name}`, () => duplicateBasic(basic), `basic:${basic.id}:duplicate`);
     return h('div', { class: 'item basic-item' },
       h('div', { class: 'item-main' },
         h('div', { class: 'item-name' }, basic.name),
         h('div', { class: 'item-meta' }, basicSummary(basic))),
       added
-        ? actions('basic', basic, () => basicDialog({
-          basic,
-          onSave: saved => ctx.change(data => putBasic(data, saved)),
-        }))
-        : h('div', { class: 'item-actions' }, h('button', {
+        ? h('div', { class: 'item-actions' },
+          iconButton('edit', `Edit ${basic.name}`, () => basicDialog({
+            basic,
+            onSave: saved => ctx.change(data => putBasic(data, saved)),
+          }), `basic:${basic.id}:edit`),
+          duplicate,
+          ctx.itemActions?.('basic', basic),
+          iconButton('trash', `${removeLabel} ${basic.name}`, () => guardedDelete('basic', basic), `basic:${basic.id}:remove`))
+        : h('div', { class: 'item-actions' }, duplicate, h('button', {
           class: 'btn btn-small', type: 'button', 'data-focus-key': `found:${basic.id}`,
           onclick: () => ctx.change(data => putBasic(data, structuredClone(basic))),
         }, 'Add')));
@@ -218,7 +229,7 @@ export function mountLibraryPanels(host, ctx) {
     beats: barBeats(),
     onSave: putProgression,
   }));
-  define('basic', 'basics', 'basics', basicItem, () => basicDialog({ onSave: saved => ctx.change(data => putBasic(data, saved)) }));
+  define('basic', 'basics', 'basics', basicItem, () => basicDialog({ beats: barBeats(), onSave: saved => ctx.change(data => putBasic(data, saved)) }));
 
   function render() {
     const focused = host.contains(document.activeElement) ? document.activeElement.dataset.focusKey : null;

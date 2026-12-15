@@ -51,6 +51,17 @@ export function removeLane(state, index) {
       : { ...e, lane: shift(e.from), from: shift(e.from), to: shift(e.to) }));
 }
 
+/* Moves a lane to a new place in the list; its notes and the strums' lane ranges follow */
+export function moveLane(state, from, to) {
+  const order = state.labels.map((_, i) => i);
+  order.splice(to, 0, ...order.splice(from, 1));
+  const place = new Map(order.map((old, now) => [old, now]));
+  state.labels = order.map(old => state.labels[old]);
+  state.events = state.events.map(e => (e.kind === 'pluck'
+    ? { ...e, lane: place.get(e.lane) }
+    : { ...e, lane: place.get(e.from), from: place.get(e.from), to: place.get(e.to) }));
+}
+
 export function setLength(state, length) {
   state.length = length;
   state.events = state.events
@@ -150,14 +161,15 @@ export function basicLayer(api, ctx) {
         e.preventDefault();
         pluckHere(at, dur, [laneIndex()]);
         api.advance(dur);
-      } else if (key === '-') {
+      } else if (key === '-' || key === '_') {
         e.preventDefault();
+        const by = e.shiftKey ? 1 : prefs.dur;
         edit(s => {
           for (const event of s.events) {
-            if (Math.abs(event.at + event.dur - at) < EPS) event.dur = Math.min(event.dur + prefs.dur, s.length - event.at);
+            if (Math.abs(event.at + event.dur - at) < EPS) event.dur = Math.min(event.dur + by, s.length - event.at);
           }
         });
-        api.advance(prefs.dur);
+        api.advance(by);
       } else if (key === 'Enter') {
         e.preventDefault();
         api.advance(prefs.dur);
@@ -173,14 +185,14 @@ export function basicLayer(api, ctx) {
       if (strum) {
         const count = last() + 1;
         return [
-          {
+          ...(strum.arp ? [] : [{
             label: strum.soft ? 'Make harsh' : 'Make soft',
             onSelect: () => edit(s => {
               const target = s.events.find(x => isTarget(x, strum));
               if (target.soft) delete target.soft;
               else target.soft = true;
             }),
-          },
+          }]),
           {
             label: 'Lanes',
             fields: [{ label: 'Start', value: strum.from + 1 }, { label: 'Stop', value: strum.to + 1 }],

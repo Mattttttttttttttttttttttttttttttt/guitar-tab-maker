@@ -146,7 +146,7 @@ export function createGrid(config) {
       style: span(note.at, note.dur, 16),
     }, text, mark && h('span', { class: 'pe-mark' }, mark)),
     strumEl: (at, dur, dir, rows, soft, arp) => h('div', {
-      class: `pe-item pe-strum ${dir}${soft ? ' soft' : ''}${arp ? ' arp' : ''}`,
+      class: `pe-item pe-strum ${dir}${soft && !arp ? ' soft' : ''}${arp ? ' arp' : ''}`,
       style: `${span(at, dur, 16)};--rows:${rows}`,
     }, arp ? (dir === 'down' ? '↡' : '↟') : dir === 'down' ? '↓' : '↑'),
     lane: key => laneEls[key],
@@ -253,10 +253,14 @@ export function createGrid(config) {
 
     paintSelection();
 
-    const left = originPx + x(cursor.at);
-    const view = scroller.clientWidth;
-    if (left - labelPx < scroller.scrollLeft) scroller.scrollLeft = Math.max(0, left - labelPx - 24);
-    else if (left + width > scroller.scrollLeft + view) scroller.scrollLeft = left + width - view + 24;
+    const reveal = () => {
+      const left = originPx + x(cursor.at);
+      const view = scroller.clientWidth;
+      if (left - labelPx < scroller.scrollLeft) scroller.scrollLeft = Math.max(0, left - labelPx - 24);
+      else if (left + width > scroller.scrollLeft + view) scroller.scrollLeft = left + width - view + 24;
+    };
+    reveal();
+    if (!scroller.isConnected) requestAnimationFrame(reveal);
   }
 
   function toggleDur() {

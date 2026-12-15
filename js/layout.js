@@ -105,7 +105,7 @@ function layoutResolved({ signature, count, notes, techniques, rests, chordMarks
   for (const note of unique.values()) {
     if (!note.strum) { plain.push(note); continue; }
     const id = `${note.at}@${note.strum}`;
-    if (!strumGroups.has(id)) strumGroups.set(id, { at: note.at, dir: note.strum, soft: !!note.soft, arp: !!note.arp, notes: [] });
+    if (!strumGroups.has(id)) strumGroups.set(id, { at: note.at, dir: note.strum, soft: !!note.soft && !note.arp, arp: !!note.arp, notes: [] });
     strumGroups.get(id).notes.push(note);
   }
   for (const group of strumGroups.values()) {
@@ -313,7 +313,7 @@ export function layoutBasic(basic) {
     if (event.kind === 'pluck') return [{ at: event.at, dur: event.dur, string: event.lane + 1 }];
     const [low, high] = [Math.min(event.from, event.to), Math.max(event.from, event.to)];
     return Array.from({ length: high - low + 1 }, (_, i) => ({
-      at: event.at, dur: event.dur, string: low + i + 1, strum: strumDirection(event), soft: !!event.soft, arp: !!event.arp,
+      at: event.at, dur: event.dur, string: low + i + 1, strum: strumDirection(event), soft: !!event.soft && !event.arp, arp: !!event.arp,
     }));
   });
   const signature = [basic.length, 4];

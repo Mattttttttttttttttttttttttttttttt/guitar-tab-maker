@@ -34,7 +34,7 @@ const escape = text => String(text).replace(/[&<>]/g, c => ({ '&': '&amp;', '<':
 function isSoftStem(bar, ratio) {
   const near = item => Math.abs(item.ratio - ratio) < EPS;
   const strums = bar.strums.filter(near);
-  return strums.length > 0 && !bar.marks.some(near) && strums.every(s => s.soft && !s.arp);
+  return strums.length > 0 && !bar.marks.some(near) && strums.every(s => s.soft);
 }
 
 /* A beam is cut at each stem it passes so every piece takes the colour of the stem on its left */

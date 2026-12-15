@@ -147,7 +147,7 @@ function laneRange(from, to) {
 export const strumDirection = event => event.dir ?? (event.from <= event.to ? 'down' : 'up');
 
 /* The notes a basic writes over a chord, in the form of notes typed by hand */
-export function expandBasic({ basic, args, chord, start, dur }) {
+export function expandBasic({ basic, args, chord, start, dur, phase }) {
   const notes = [];
   const warnings = [];
   if (!(basic.length > 0)) return { notes, warnings: [`Basic ${basic.name} has no length.`] };
@@ -157,8 +157,9 @@ export function expandBasic({ basic, args, chord, start, dur }) {
     if (!args[i]?.length && !basic.optional?.includes(p)) warnings.push(`Basic ${basic.name}: parameter ${p} has no value.`);
   });
 
-  const loops = Math.floor(dur / basic.length + EPS);
-  if (Math.abs(dur / basic.length - Math.round(dur / basic.length)) > EPS) {
+  const continued = phase !== undefined;
+  const loops = continued ? Math.ceil((phase + dur) / basic.length - EPS) : Math.floor(dur / basic.length + EPS);
+  if (!continued && Math.abs(dur / basic.length - Math.round(dur / basic.length)) > EPS) {
     warnings.push(`${chord.name} lasts ${dur} beats, which is not a multiple of ${basic.name}'s ${basic.length}.`);
   }
 
@@ -184,9 +185,10 @@ export function expandBasic({ basic, args, chord, start, dur }) {
   };
 
   for (let loop = 0; loop < loops; loop++) {
-    const base = start + loop * basic.length;
+    const base = start - (phase ?? 0) + loop * basic.length;
     for (const event of basic.events) {
       const at = base + event.at;
+      if (continued && (at < start - EPS || at >= start + dur - EPS)) continue;
       if (event.kind === 'pluck') {
         play(resolveLane(basic.lanes[event.lane], chord, bindings), at, event.dur);
       } else {
@@ -279,7 +281,7 @@ function matchBasic(tab, part, event, notes) {
   for (const { id, args } of candidates) {
     const basic = tab.basics.find(b => b.id === id);
     if (!basic) continue;
-    const result = expandBasic({ basic, args, chord, start: event.at, dur: event.dur });
+    const result = expandBasic({ basic, args, chord, start: event.at, dur: event.dur, phase: event.phase });
     const expected = result.notes.flatMap(n => (n.strum ? strumNotes(n, chord) : [{
       at: n.at, dur: n.dur, string: n.string, fret: chord.frets[n.string - 1],
     }])).map(signature).sort().join();
@@ -304,7 +306,7 @@ export function resolvePart(tab, part) {
     const onString = notes.filter(n => n.string === string);
     for (let i = 1; i < onString.length; i++) {
       const prev = onString[i - 1];
-      if (onString[i].at < prev.at + prev.dur - EPS && onString[i].at > prev.at + EPS) {
+      if (onString[i].at < prev.at + prev.dur - EPS && onString[i].at > prev.at + EPS && onString[i].fret !== prev.fret) {
         warn(`Notes overlap on string ${string}.`, onString[i].at);
       }
     }

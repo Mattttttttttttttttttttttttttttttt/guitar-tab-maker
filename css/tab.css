@@ -18,7 +18,8 @@
 .tab-meta { margin-top: 20px; text-align: left; font-size: 0.95rem; line-height: 26px; }
 
 /* ── System ── */
-.tab-system { --volta-h: 0px; position: relative; display: flex; margin-bottom: 20px; overflow-x: auto; break-inside: avoid; }
+.tab-system { --volta-h: 0px; position: relative; display: flex; margin-bottom: 20px; overflow-x: auto; scrollbar-width: none; break-inside: avoid; }
+.tab-system::-webkit-scrollbar { display: none; }
 .tab-system.has-volta { --volta-h: 18px; }
 .tab-lead { flex: none; }
 .tab-bar { --w: calc(100% - var(--pad-l) - var(--pad-r)); }

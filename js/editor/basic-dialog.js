@@ -1,10 +1,10 @@
-import { h } from '../ui/dom.js';
+import { h, icon } from '../ui/dom.js';
 import { field, iconButton, input } from '../ui/forms.js';
 import { codeInput } from '../ui/code-input.js';
 import { openModal } from '../ui/modal.js';
 import { clone, uid } from '../model.js';
 import { createGrid } from './grid.js';
-import { basicLayer, removeLane, setLength } from './basic-layer.js';
+import { basicLayer, moveLane, removeLane, setLength } from './basic-layer.js';
 import {
   compileLanes, formatLane, formatVariables, parseVariables, tokenizeLane, tokenizeVariables,
 } from './lane-label.js';
@@ -13,14 +13,15 @@ import { showToolHelp } from './help.js';
 const LABEL_PX = 150;
 const MAX_LENGTH = 64;
 const HISTORY_LIMIT = 100;
+const DEFAULT_LENGTH = 4;
 
-export function basicDialog({ basic, onSave }) {
+export function basicDialog({ basic, title, beats = DEFAULT_LENGTH, onSave }) {
   const id = basic?.id ?? uid('basic');
   const state = {
     variables: basic ? formatVariables(basic) : '',
     labels: basic ? basic.lanes.map(formatLane) : ['R'],
     events: clone(basic?.events ?? []),
-    length: basic?.length ?? 4,
+    length: basic?.length ?? beats,
   };
   const undoStack = [];
   const redoStack = [];
@@ -79,6 +80,28 @@ export function basicDialog({ basic, onSave }) {
 
   /* ── Lane labels ── */
 
+  const laneInput = index => editor.grid.querySelector(`[data-row="lane${index}"] .pe-label-cell input`);
+
+  function focusLane(index) {
+    cursor.row = `lane${index}`;
+    editor.refresh();
+    laneInput(index)?.focus();
+  }
+
+  function shiftLane(from, to) {
+    if (to < 0 || to >= state.labels.length) return;
+    commit(s => moveLane(s, from, to));
+    focusLane(to);
+  }
+
+  function appendLane() {
+    commit(s => {
+      s.labels.push('');
+      moveLane(s, s.labels.length - 1, 0);
+    });
+    focusLane(0);
+  }
+
   function labelFor(index) {
     const names = declared();
     const label = codeInput({
@@ -90,15 +113,54 @@ export function basicDialog({ basic, onSave }) {
     const text = label.input;
     text.addEventListener('input', () => { state.labels[index] = text.value; });
     text.addEventListener('keydown', e => {
-      if (e.key !== 'Enter') return;
-      e.preventDefault();
-      editor.focus();
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        editor.focus();
+      } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        const step = e.key === 'ArrowUp' ? -1 : 1;
+        if (e.ctrlKey || e.metaKey) shiftLane(index, index + step);
+        else laneInput(index + step)?.focus();
+      }
     });
-    return h('div', { class: 'pe-label-cell' }, label.el,
+
+    const handle = h('span', { class: 'lane-handle', title: 'Drag to reorder', 'aria-hidden': 'true' }, icon('grip'));
+    const cell = h('div', { class: 'pe-label-cell' }, handle, label.el,
       iconButton('trash', `Remove lane ${index + 1}`, () => {
         commit(s => removeLane(s, index));
         editor.focus();
       }, `lane:${index}:remove`, state.labels.length === 1));
+
+    handle.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      handle.setPointerCapture(e.pointerId);
+      const cells = [...cell.closest('.pe-scroll').querySelectorAll('.pe-label-cell')];
+      const slot = y => {
+        const found = cells.findIndex(c => y < c.getBoundingClientRect().top + c.offsetHeight / 2);
+        return found < 0 ? cells.length : found;
+      };
+      const mark = y => {
+        cells.forEach(c => c.classList.remove('drop-before', 'drop-after'));
+        const target = slot(y);
+        if (target < cells.length) cells[target].classList.add('drop-before');
+        else cells[cells.length - 1].classList.add('drop-after');
+        return target;
+      };
+      const move = ev => mark(ev.clientY);
+      const finish = ev => {
+        handle.removeEventListener('pointermove', move);
+        handle.removeEventListener('pointerup', finish);
+        handle.removeEventListener('pointercancel', finish);
+        const target = mark(ev.clientY);
+        cells.forEach(c => c.classList.remove('drop-before', 'drop-after'));
+        if (ev.type === 'pointerup') shiftLane(index, target > index ? target - 1 : target);
+      };
+      handle.addEventListener('pointermove', move);
+      handle.addEventListener('pointerup', finish);
+      handle.addEventListener('pointercancel', finish);
+    });
+    return cell;
   }
 
   /* ── Grid ── */
@@ -118,12 +180,7 @@ export function basicDialog({ basic, onSave }) {
     layers: api => basicLayer(api, { state: () => state, labelFor }),
     extras: [addLane],
   });
-  addLane.addEventListener('click', () => {
-    commit(s => s.labels.push(''));
-    cursor.row = `lane${state.labels.length - 1}`;
-    editor.refresh();
-    editor.grid.querySelector(`[data-row="${cursor.row}"] input`)?.focus();
-  });
+  addLane.addEventListener('click', appendLane);
 
   const card = h('div', { class: 'part-card basic-card' }, editor.toolbar, editor.scroller);
   editor.attach(card);
@@ -157,7 +214,7 @@ export function basicDialog({ basic, onSave }) {
   }
 
   const content = h('div', { class: 'form basic-form' },
-    h('h2', { class: 'form-title' }, basic ? 'Edit basic' : 'New basic'),
+    h('h2', { class: 'form-title' }, title ?? (basic ? 'Edit basic' : 'New basic')),
     h('div', { class: 'basic-fields' },
       field('Name', name),
       field('Variables', variables.el),
@@ -170,6 +227,11 @@ export function basicDialog({ basic, onSave }) {
       h('button', { class: 'btn btn-primary', type: 'button', onclick: save }, 'Save')));
 
   content.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === '=' || e.key === '+')) {
+      e.preventDefault();
+      appendLane();
+      return;
+    }
     if (!(e.ctrlKey || e.metaKey) || e.altKey || e.target.matches('input, select, textarea')) return;
     const key = e.key.toLowerCase();
     if (key !== 'z' && key !== 'y') return;
