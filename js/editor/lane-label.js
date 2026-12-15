@@ -75,6 +75,10 @@ export function formatLane(lane) {
   return lane.except ? `-${text}` : text;
 }
 
+export function isSingleStringLane(text) {
+  return /^(?:[1-6]|R)$/i.test(text.trim());
+}
+
 export function compileLanes(texts, params) {
   const lanes = [];
   for (const [i, text] of texts.entries()) {

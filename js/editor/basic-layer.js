@@ -1,9 +1,13 @@
 import { strumDirection } from '../model.js';
-import { prefs, tag } from './grid.js';
+import { digitOf, prefs, tag } from './grid.js';
 import { THIRD, tripletAt } from './ops.js';
+import { isSingleStringLane } from './lane-label.js';
+import { TECHNIQUES, TECHNIQUE_MARKS } from '../techniques.js';
 
 const EPS = 1e-9;
 const NOTE_KEYS = { o: 0, i: 1, j: 2, n: 3, b: 4 };
+const MAX_FRET = 24;
+const FRET_WINDOW_MS = 800;
 
 const covers = (event, at) => event.at <= at + EPS && at < event.at + event.dur - EPS;
 const span = event => [Math.min(event.from, event.to), Math.max(event.from, event.to)];
@@ -28,9 +32,9 @@ export function makeTriplet(state, items) {
   state.events.sort(byAt);
 }
 
-export function putPluck(state, at, dur, lane) {
+export function putPluck(state, at, dur, lane, fret) {
   state.events = state.events.filter(e => !(sameAt(e, at) && (e.kind === 'strum' || e.lane === lane)));
-  state.events.push({ at, dur, lane, kind: 'pluck' });
+  state.events.push({ at, dur, lane, kind: 'pluck', ...(fret != null && { fret }) });
   state.events.sort(byAt);
 }
 
@@ -86,8 +90,26 @@ export function basicLayer(api, ctx) {
 
   const last = () => ctx.state().labels.length - 1;
   const fullStrum = down => (down ? [0, last(), 'down'] : [last(), 0, 'up']);
+  const canFret = lane => isSingleStringLane(ctx.state().labels[lane] ?? '');
 
   const pluckHere = (at, dur, lanes) => edit(s => lanes.forEach(lane => putPluck(s, at, dur, lane)));
+
+  function typeFret(digit) {
+    const lane = laneIndex();
+    const at = cursor.at;
+    const now = Date.now();
+    const typing = api.state('fret', { at: -1, lane: -1, text: '', time: 0 });
+    const continuing = typing.at === at && typing.lane === lane && now - typing.time < FRET_WINDOW_MS;
+    let text = continuing ? typing.text + digit : digit;
+    if (Number(text) > MAX_FRET) text = digit;
+    Object.assign(typing, { at, lane, text, time: now });
+
+    edit(s => {
+      const event = s.events.find(e => e.kind === 'pluck' && e.lane === lane && sameAt(e, at));
+      if (event) event.fret = Number(text);
+      else putPluck(s, at, api.clampDur(prefs.dur), lane, Number(text));
+    });
+  }
 
   return [{
     id: 'basic',
@@ -97,7 +119,7 @@ export function basicLayer(api, ctx) {
     render() {
       for (const event of ctx.state().events) {
         if (event.kind === 'pluck') {
-          api.lane(`lane${event.lane}`)?.append(tag(api.noteEl(event, '•'), `p${event.lane}`, event.at));
+          api.lane(`lane${event.lane}`)?.append(tag(api.noteEl(event, event.fret ?? '•', '', TECHNIQUE_MARKS[event.technique] ?? ''), `p${event.lane}`, event.at));
         } else {
           const [lo, hi] = span(event);
           api.lane(`lane${lo}`)?.append(tag(api.strumEl(event.at, event.dur, strumDirection(event), hi - lo + 1, event.soft, event.arp), 'strum', event.at));
@@ -161,6 +183,9 @@ export function basicLayer(api, ctx) {
         e.preventDefault();
         pluckHere(at, dur, [laneIndex()]);
         api.advance(dur);
+      } else if (digitOf(e) != null && !e.shiftKey && canFret(laneIndex())) {
+        e.preventDefault();
+        if (!e.repeat) typeFret(digitOf(e));
       } else if (key === '-' || key === '_') {
         e.preventDefault();
         const by = e.shiftKey ? 1 : prefs.dur;
@@ -212,10 +237,32 @@ export function basicLayer(api, ctx) {
         ];
       }
       const pluck = pluckAt(lane, at);
-      return pluck ? [{
-        label: 'Delete note',
-        onSelect: () => edit(s => { s.events = s.events.filter(x => !isTarget(x, pluck)); }),
-      }] : [];
+      if (!pluck) return [];
+      const singleString = isSingleStringLane(ctx.state().labels[lane] ?? '');
+      const hasPrevious = ctx.state().events.some(event => event.kind === 'pluck' && event.lane === lane && event.at < pluck.at);
+      return [
+        ...(pluck.fret != null && singleString ? [
+          ...TECHNIQUES.map(technique => ({
+            label: technique.label,
+            disabled: technique.needsPrevious && !hasPrevious,
+            onSelect: () => edit(s => {
+              const target = s.events.find(event => event.kind === 'pluck' && event.lane === lane && sameAt(event, pluck.at));
+              target.technique = technique.type;
+            }),
+          })),
+          ...(pluck.technique ? [{
+            label: 'Remove technique',
+            onSelect: () => edit(s => {
+              const target = s.events.find(event => event.kind === 'pluck' && event.lane === lane && sameAt(event, pluck.at));
+              delete target.technique;
+            }),
+          }] : []),
+        ] : []),
+        {
+          label: 'Delete note',
+          onSelect: () => edit(s => { s.events = s.events.filter(x => !isTarget(x, pluck)); }),
+        },
+      ];
     },
   }];
 }

@@ -89,10 +89,15 @@ function wave(x, from, to) {
   return `<svg x="${n(x - 4)}" y="${n(from)}" width="8" height="${n(to - from)}"><path class="wave" d="${d}"/></svg>`;
 }
 
-function arc(x1, x2, row) {
+/* An arch from x1 to x2; at a bar line it keeps its apex there, so the two halves of a slur meet in one smooth curve */
+function arc(x1, x2, row, edge) {
   const top = rowY(row) - ARC_TOP_PX;
-  const radius = (x2 - x1 - 1) / 2;
-  return { top, d: `M${n(x1 + 0.5)} ${n(top + ARC_H_PX)}A${n(radius)} ${ARC_H_PX - 0.5} 0 0 1 ${n(x2 - 0.5)} ${n(top + ARC_H_PX)}` };
+  const base = top + ARC_H_PX;
+  const ry = ARC_H_PX - 0.5;
+  const width = x2 - x1;
+  if (edge === 'right') return { top, d: `M${n(x1 + 0.5)} ${n(base)}A${n(width - 0.5)} ${ry} 0 0 1 ${n(x2)} ${n(base - ry)}` };
+  if (edge === 'left') return { top, d: `M${n(x1)} ${n(base - ry)}A${n(width - 0.5)} ${ry} 0 0 1 ${n(x2 - 0.5)} ${n(base)}` };
+  return { top, d: `M${n(x1 + 0.5)} ${n(base)}A${n((width - 1) / 2)} ${ry} 0 0 1 ${n(x2 - 0.5)} ${n(base)}` };
 }
 
 function restShape(rest, x) {
@@ -148,7 +153,7 @@ export function renderStaff({ width, lead, bars, rows: staffRows = STAFF_ROWS, c
     for (const { r1, r2 } of bar.tuplets) layers.tuplets.push(`<text class="tuplet" x="${n((px(r1) + px(r2)) / 2)}" y="${STEM_BOTTOM + TUPLET_OFFSET_PX}">3</text>`);
 
     const addArc = (r1, r2, edge, row, label) => {
-      const shape = arc(edge === 'left' ? x : px(r1), edge === 'right' ? x + w : px(r2), row);
+      const shape = arc(edge === 'left' ? x : px(r1), edge === 'right' ? x + w : px(r2), row, edge);
       layers.arcs.push(shape.d);
       if (label) {
         const mid = ((edge === 'left' ? x : px(r1)) + (edge === 'right' ? x + w : px(r2))) / 2;

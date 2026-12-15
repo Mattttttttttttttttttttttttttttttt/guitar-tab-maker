@@ -146,11 +146,15 @@ function laneRange(from, to) {
 /* A strum names its direction; older ones imply it from the lanes it runs between */
 export const strumDirection = event => event.dir ?? (event.from <= event.to ? 'down' : 'up');
 
+const isSingleStringLane = selector => selector?.of?.length === 1
+  && (selector.of[0] === 'R' || (Number.isInteger(selector.of[0]) && selector.of[0] >= 1 && selector.of[0] <= 6));
+
 /* The notes a basic writes over a chord, in the form of notes typed by hand */
 export function expandBasic({ basic, args, chord, start, dur, phase }) {
   const notes = [];
+  const techniques = [];
   const warnings = [];
-  if (!(basic.length > 0)) return { notes, warnings: [`Basic ${basic.name} has no length.`] };
+  if (!(basic.length > 0)) return { notes, techniques, warnings: [`Basic ${basic.name} has no length.`] };
 
   const bindings = Object.fromEntries(basic.params.map((p, i) => [p, args[i] || []]));
   basic.params.forEach((p, i) => {
@@ -164,9 +168,9 @@ export function expandBasic({ basic, args, chord, start, dur, phase }) {
   }
 
   const unplayed = new Set();
-  const play = (strings, at, length, strum, soft, arp) => {
+  const play = (strings, at, length, { strum, soft, arp, fret } = {}) => {
     const played = strings.filter(string => {
-      if (isPlayed(chord, string)) return true;
+      if (fret != null || isPlayed(chord, string)) return true;
       unplayed.add(string);
       return false;
     });
@@ -181,7 +185,7 @@ export function expandBasic({ basic, args, chord, start, dur, phase }) {
       });
       return;
     }
-    for (const string of played) notes.push({ at, dur: length, string });
+    for (const string of played) notes.push({ at, dur: length, string, ...(fret != null && { fret }) });
   };
 
   for (let loop = 0; loop < loops; loop++) {
@@ -190,11 +194,19 @@ export function expandBasic({ basic, args, chord, start, dur, phase }) {
       const at = base + event.at;
       if (continued && (at < start - EPS || at >= start + dur - EPS)) continue;
       if (event.kind === 'pluck') {
-        play(resolveLane(basic.lanes[event.lane], chord, bindings), at, event.dur);
+        const lane = basic.lanes[event.lane];
+        const fret = isSingleStringLane(lane) ? event.fret : undefined;
+        const strings = resolveLane(lane, chord, bindings);
+        play(strings, at, event.dur, { fret });
+        if (event.technique && isSingleStringLane(lane) && strings.length === 1) {
+          techniques.push({ at, string: strings[0], type: event.technique });
+        }
       } else {
         const strings = [...new Set(laneRange(event.from, event.to)
           .flatMap(i => resolveLane(basic.lanes[i], chord, bindings)))];
-        play(strings, at, event.dur, strumDirection(event), event.soft, event.arp);
+        play(strings, at, event.dur, {
+          strum: strumDirection(event), soft: event.soft, arp: event.arp,
+        });
       }
     }
   }
@@ -202,7 +214,7 @@ export function expandBasic({ basic, args, chord, start, dur, phase }) {
   for (const string of unplayed) {
     warnings.push(`Basic ${basic.name}: string ${string} is not played in ${chord.name}.`);
   }
-  return { notes, warnings };
+  return { notes, techniques, warnings };
 }
 
 /* ── Part resolution ── */
@@ -283,7 +295,7 @@ function matchBasic(tab, part, event, notes) {
     if (!basic) continue;
     const result = expandBasic({ basic, args, chord, start: event.at, dur: event.dur, phase: event.phase });
     const expected = result.notes.flatMap(n => (n.strum ? strumNotes(n, chord) : [{
-      at: n.at, dur: n.dur, string: n.string, fret: chord.frets[n.string - 1],
+      at: n.at, dur: n.dur, string: n.string, fret: n.fret ?? chord.frets[n.string - 1],
     }])).map(signature).sort().join();
     if (expected && expected === written) return { basic, warnings: result.warnings };
   }
@@ -338,6 +350,7 @@ export function upgradeTab(tab) {
   const chords = new Map(tab.chords.map(c => [c.id, c]));
   const basics = new Map(tab.basics.map(b => [b.id, b]));
   for (const part of tab.parts) {
+    part.techniques ??= [];
     const typed = resolveTyped(tab, { ...part, notes: part.notes.filter(n => !n.omit) }, () => {});
     const silenced = (string, at) => part.notes.some(n => (n.omit && n.string === string && Math.abs(n.at - at) < EPS)
       || (n.rest && at >= n.at - EPS && at < n.at + n.dur - EPS))
@@ -347,7 +360,8 @@ export function upgradeTab(tab) {
       const chord = chords.get(event.chord);
       const basic = event.basic && basics.get(event.basic.id);
       if (!chord || !basic) continue;
-      for (const note of expandBasic({ basic, args: event.basic.args, chord, start: event.at, dur: event.dur }).notes) {
+      const expanded = expandBasic({ basic, args: event.basic.args, chord, start: event.at, dur: event.dur });
+      for (const note of expanded.notes) {
         if (!note.strum) {
           if (!silenced(note.string, note.at)) written.push(note);
           continue;
@@ -363,8 +377,10 @@ export function upgradeTab(tab) {
           kept.forEach(string => written.push({ at: note.at, dur: note.dur, string }));
         }
       }
+      part.techniques.push(...expanded.techniques.filter(technique => !silenced(technique.string, technique.at)));
     }
     part.notes = [...part.notes, ...written].sort((a, b) => a.at - b.at);
+    part.techniques.sort(byTime);
   }
   return tab;
 }

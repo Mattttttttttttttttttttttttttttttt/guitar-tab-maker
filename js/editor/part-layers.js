@@ -2,20 +2,11 @@ import { h } from '../ui/dom.js';
 import { STRINGS, chordAt, resolvePart, strumStrings } from '../model.js';
 import * as ops from './ops.js';
 import { digitOf, prefs, printable, tag } from './grid.js';
+import { TECHNIQUES, TECHNIQUE_MARKS as MARKS } from '../techniques.js';
 
 const MAX_FRET = 24;
 const FRET_WINDOW_MS = 800;
 const STRING_KEYS = { o: 1, i: 2, j: 3, n: 4, b: 5, ' ': 'R' };
-
-const TECHNIQUES = [
-  { type: 'hammer', label: 'Hammer-on', mark: 'H', needsPrevious: true },
-  { type: 'pull', label: 'Pull-off', mark: 'P', needsPrevious: true },
-  { type: 'slide', label: 'Slide', mark: 'S', needsPrevious: true },
-  { type: 'bend', label: 'Bend', mark: '↑' },
-  { type: 'vibrato', label: 'Vibrato', mark: '~' },
-  { type: 'tie', label: 'Tie', mark: '⌒', needsPrevious: true },
-];
-const MARKS = Object.fromEntries(TECHNIQUES.map(t => [t.type, t.mark]));
 const ALL_ROWS = STRINGS.map(s => `s${s}`);
 const LYRIC_PADDING_PX = 12;
 

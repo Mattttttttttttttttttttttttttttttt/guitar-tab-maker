@@ -135,14 +135,20 @@
   border-bottom: 0;
   border-radius: 50% 50% 0 0 / 100% 100% 0 0;
 }
-.jp-tie.edge-right { right: 0; width: auto; }
+.jp-tie.edge-right {
+  right: 0;
+  width: auto;
+  border-right: 0;
+  border-radius: 100% 0 0 0 / 100% 0 0 0;
+}
 .jp-tie.edge-left {
   left: 0;
   right: calc(100% - var(--pad-l) - var(--w) * var(--r2));
   width: auto;
+  border-left: 0;
+  border-radius: 0 100% 0 0 / 0 100% 0 0;
 }
 .jp-dash { top: 20px; width: 12px; height: 0; border-top: 1px solid var(--ink); transform: translateX(-50%); }
-.jp-dash .jp-aug { left: calc(100% + 3px); }
 .jp-line {
   top: calc(29px + (var(--lvl) - 1) * 3px);
   height: 0;

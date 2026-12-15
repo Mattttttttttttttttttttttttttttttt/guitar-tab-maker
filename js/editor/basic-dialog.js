@@ -6,7 +6,7 @@ import { clone, uid } from '../model.js';
 import { createGrid } from './grid.js';
 import { basicLayer, moveLane, removeLane, setLength } from './basic-layer.js';
 import {
-  compileLanes, formatLane, formatVariables, parseVariables, tokenizeLane, tokenizeVariables,
+  compileLanes, formatLane, formatVariables, isSingleStringLane, parseVariables, tokenizeLane, tokenizeVariables,
 } from './lane-label.js';
 import { showToolHelp } from './help.js';
 
@@ -25,6 +25,36 @@ export function basicDialog({ basic, title, beats = DEFAULT_LENGTH, onSave }) {
   };
   const undoStack = [];
   const redoStack = [];
+  let editor;
+  let saveButton;
+  let fixedFretWarning;
+
+  function invalidFixedFretLanes() {
+    return [...new Set(state.events
+      .filter(event => event.kind === 'pluck' && event.fret != null)
+      .map(event => event.lane))]
+      .filter(index => !isSingleStringLane(state.labels[index] ?? ''));
+  }
+
+  function updateFixedFretValidation() {
+    const invalid = new Set(invalidFixedFretLanes());
+    if (saveButton) saveButton.disabled = invalid.size > 0;
+    if (fixedFretWarning) {
+      fixedFretWarning.hidden = invalid.size === 0;
+      fixedFretWarning.textContent = invalid.size
+        ? 'Fixed frets require a single-string lane label (1–6 or R).'
+        : '';
+    }
+    if (editor) {
+      state.labels.forEach((_, index) => {
+        const cell = editor.grid.querySelector(`[data-row="lane${index}"] .pe-label-cell`);
+        const field = cell?.querySelector('input');
+        const isInvalid = invalid.has(index);
+        cell?.classList.toggle('invalid', isInvalid);
+        field?.setAttribute('aria-invalid', String(isInvalid));
+      });
+    }
+  }
 
   const restore = snapshot => {
     state.variables = snapshot.variables;
@@ -35,6 +65,7 @@ export function basicDialog({ basic, title, beats = DEFAULT_LENGTH, onSave }) {
     state.length = snapshot.length;
     length.value = state.length;
     editor.build();
+    updateFixedFretValidation();
   };
 
   function commit(mutate) {
@@ -43,6 +74,7 @@ export function basicDialog({ basic, title, beats = DEFAULT_LENGTH, onSave }) {
     redoStack.length = 0;
     mutate(state);
     editor.build();
+    updateFixedFretValidation();
   }
 
   function travel(from, to) {
@@ -111,7 +143,10 @@ export function basicDialog({ basic, title, beats = DEFAULT_LENGTH, onSave }) {
       'aria-label': `Lane ${index + 1}`,
     });
     const text = label.input;
-    text.addEventListener('input', () => { state.labels[index] = text.value; });
+    text.addEventListener('input', () => {
+      state.labels[index] = text.value;
+      updateFixedFretValidation();
+    });
     text.addEventListener('keydown', e => {
       if (e.key === 'Enter') {
         e.preventDefault();
@@ -130,6 +165,9 @@ export function basicDialog({ basic, title, beats = DEFAULT_LENGTH, onSave }) {
         commit(s => removeLane(s, index));
         editor.focus();
       }, `lane:${index}:remove`, state.labels.length === 1));
+    const invalid = invalidFixedFretLanes().includes(index);
+    cell.classList.toggle('invalid', invalid);
+    text.setAttribute('aria-invalid', String(invalid));
 
     handle.addEventListener('pointerdown', e => {
       if (e.button !== 0) return;
@@ -167,7 +205,7 @@ export function basicDialog({ basic, title, beats = DEFAULT_LENGTH, onSave }) {
 
   const cursor = { at: 0, row: 'lane0' };
   const addLane = h('button', { class: 'btn btn-small', type: 'button' }, 'Add lane');
-  const editor = createGrid({
+  editor = createGrid({
     id: `basic-${id}`,
     cursor,
     labelPx: LABEL_PX,
@@ -188,6 +226,7 @@ export function basicDialog({ basic, title, beats = DEFAULT_LENGTH, onSave }) {
   /* ── Modal ── */
 
   const error = h('div', { class: 'form-error', role: 'alert', hidden: true });
+  fixedFretWarning = h('div', { class: 'chord-status warn', role: 'status', hidden: true });
   const fail = message => {
     error.textContent = message;
     error.hidden = false;
@@ -196,6 +235,10 @@ export function basicDialog({ basic, title, beats = DEFAULT_LENGTH, onSave }) {
   function save() {
     const label = name.value.trim();
     if (!label) return fail('Give the basic a name.');
+    if (invalidFixedFretLanes().length) {
+      updateFixedFretValidation();
+      return fail('Fixed frets require a single-string lane label (1–6 or R).');
+    }
     const declaredVariables = parseVariables(state.variables);
     if (declaredVariables.error) return fail(declaredVariables.error);
     const compiled = compileLanes(state.labels, declaredVariables.params);
@@ -213,6 +256,7 @@ export function basicDialog({ basic, title, beats = DEFAULT_LENGTH, onSave }) {
     });
   }
 
+  saveButton = h('button', { class: 'btn btn-primary', type: 'button', onclick: save }, 'Save');
   const content = h('div', { class: 'form basic-form' },
     h('h2', { class: 'form-title' }, title ?? (basic ? 'Edit basic' : 'New basic')),
     h('div', { class: 'basic-fields' },
@@ -220,11 +264,12 @@ export function basicDialog({ basic, title, beats = DEFAULT_LENGTH, onSave }) {
       field('Variables', variables.el),
       field('Length in beats', length)),
     card,
+    fixedFretWarning,
     error,
     h('div', { class: 'form-actions' },
       h('span', { class: 'spacer' }),
       h('button', { class: 'btn', type: 'button', onclick: () => modal.close() }, 'Cancel'),
-      h('button', { class: 'btn btn-primary', type: 'button', onclick: save }, 'Save')));
+      saveButton));
 
   content.addEventListener('keydown', e => {
     if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === '=' || e.key === '+')) {
@@ -242,4 +287,5 @@ export function basicDialog({ basic, title, beats = DEFAULT_LENGTH, onSave }) {
 
   const modal = openModal({ content, label: basic ? 'Edit basic' : 'New basic', size: 'wide' });
   editor.build();
+  updateFixedFretValidation();
 }

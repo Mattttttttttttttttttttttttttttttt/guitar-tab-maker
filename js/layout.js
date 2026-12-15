@@ -1,4 +1,6 @@
 import { LINE_BREAK, beatsPerBar, partBars, resolvePart, strumDirection } from './model.js';
+import { slurOf, splitNote } from './rhythm.js';
+import { TECHNIQUES } from './techniques.js';
 
 const EPS = 1e-9;
 const THIRD = 1 / 3;
@@ -19,15 +21,12 @@ function splitSpan(from, to) {
 }
 
 function rhythm(quarters) {
-  if (quarters >= 1 - EPS) {
-    const whole = Math.floor(quarters + EPS);
-    return { lines: 0, dot: quarters - whole > 0.25, dashes: whole - 1 };
-  }
-  if (quarters >= 0.75 - EPS) return { lines: 1, dot: true, dashes: 0 };
-  if (quarters >= 0.5 - EPS) return { lines: 1, dot: false, dashes: 0 };
-  if (quarters >= 0.375 - EPS) return { lines: 2, dot: true, dashes: 0 };
-  if (quarters >= 0.25 - EPS) return { lines: 2, dot: false, dashes: 0 };
-  return { lines: 3, dot: false, dashes: 0 };
+  if (quarters >= 1 - EPS) return { lines: 0, dot: false };
+  if (quarters >= 0.75 - EPS) return { lines: 1, dot: true };
+  if (quarters >= 0.5 - EPS) return { lines: 1, dot: false };
+  if (quarters >= 0.375 - EPS) return { lines: 2, dot: true };
+  if (quarters >= 0.25 - EPS) return { lines: 2, dot: false };
+  return { lines: 3, dot: false };
 }
 
 function flagsFor(quarters) {
@@ -76,6 +75,7 @@ function layoutResolved({ signature, count, notes, techniques, rests, chordMarks
   /* Techniques decide which notes must show their fret number */
   const numeric = new Set();
   const suffixes = new Map();
+  const links = [];
   for (const t of techniques) {
     const isTie = t.type === 'tie';
     if (!isTie) numeric.add(key(t.string, t.at));
@@ -84,12 +84,7 @@ function layoutResolved({ signature, count, notes, techniques, rests, chordMarks
       continue;
     }
     if (!isTie) numeric.add(key(t.string, t.fromAt));
-    const from = locate(t.fromAt);
-    const to = locate(t.at);
-    if (!from || !to) continue;
-    splitSpan(from, to).forEach(({ bar, ...arc }, i) => {
-      bars[bar].arcs.push({ ...arc, string: t.string - 1, label: i === 0 ? LINK_LABELS[t.type] ?? '' : '' });
-    });
+    links.push(t);
   }
 
   /* Marks on the staff: x = chord tone, number = explicit fret */
@@ -154,55 +149,96 @@ function layoutResolved({ signature, count, notes, techniques, rests, chordMarks
     if (group.every(o => o !== undefined && isThird(sounding.get(o) ?? 0))) group.forEach(o => tripleOf.set(o, t));
   }
   const linked = (a, b) => b.flags && a.triple === b.triple && (a.triple !== undefined || groupOf(a.t) === groupOf(b.t));
-  bars.forEach((bar, b) => {
-    const times = onsets.filter(t => locate(t)?.bar === b);
-    const barEnd = (b + 1) * beats;
-    /* A note that starts between beats and runs past the next one is cut at that beat and tied across */
-    const items = [];
-    times.forEach((t, i) => {
-      const end = times[i + 1] ?? barEnd;
-      const boundary = (groupOf(t) + 1) * groupLength;
-      const third = isThird(sounding.get(t) ?? 0);
-      const cut = !third && !restKinds.has(t) && t - groupOf(t) * groupLength > EPS && Math.min(end, t + (sounding.get(t) ?? 0)) > boundary + EPS;
-      const pieces = cut ? [{ t, end: boundary }, { t: boundary, end, tied: true }] : [{ t, end }];
-      for (const piece of pieces) {
-        items.push({
-          t: piece.t,
-          ratio: (piece.t - b * beats) / beats,
-          flags: third ? flagsFor(notated(sounding.get(t))) : flagsFor((piece.end - piece.t) * 4 / denominator),
-          triple: tripleOf.get(t),
-        });
-      }
-      const first = items.at(cut ? -2 : -1).ratio;
-      const near = item => Math.abs(item.ratio - first) < EPS;
-      const marks = bar.marks.filter(near);
-      const strums = bar.strums.filter(near);
-      if (cut) {
-        const to = items.at(-1).ratio;
-        const row = Math.min(...marks.map(m => m.string), ...strums.map(m => m.from));
-        marks.forEach(m => bar.marks.push({ ...m, ratio: to }));
-        strums.forEach(m => bar.strums.push({ ...m, ratio: to }));
-        if (stemRows.has(t)) stemRows.set(boundary, stemRows.get(t));
-        bar.rhythmTies.push({ r1: first, r2: to, row: Number.isFinite(row) ? row : 0 });
-      } else if (t % groupLength < EPS || groupLength - (t % groupLength) < EPS) {
-        const held = Math.floor((Math.min(end, t + (sounding.get(t) ?? 0)) - t) / groupLength + EPS) - 1;
-        const rows = [...marks.map(m => m.string), ...(strums.length ? [STRUM_HOLD_ROW] : [])];
-        for (let k = 1; k <= held && rows.length; k++) {
-          const ratio = (t + k * groupLength - b * beats) / beats;
-          rows.forEach(row => bar.holds.push({ ratio, row }));
-        }
-      }
+  const splitOptions = { groupLength, barBeats: beats, denominator };
+  const spotOf = at => locate(at);
+  const marksAt = at => {
+    const spot = spotOf(at);
+    if (!spot) return { marks: [], strums: [] };
+    const sameRatio = item => Math.abs(item.ratio - spot.ratio) < EPS;
+    return { marks: bars[spot.bar].marks.filter(sameRatio), strums: bars[spot.bar].strums.filter(sameRatio) };
+  };
+  /* A note ends where the next onset begins */
+  const lengthOf = (t, i) => Math.min(sounding.get(t) ?? 0, (onsets[i + 1] ?? Infinity) - t);
+
+  const written = [];
+  const tieSpans = [];
+  const dashes = [];
+  onsets.forEach((t, i) => {
+    const third = isThird(sounding.get(t) ?? 0);
+    const dur = third ? sounding.get(t) : lengthOf(t, i);
+    if (restKinds.has(t) || third || dur <= EPS) {
+      written.push({ t, dur, origin: t, third });
+      return;
+    }
+    const pieces = splitNote({ at: t, dur }, splitOptions);
+    pieces.forEach(piece => {
+      if (piece.kind === 'hold') dashes.push({ at: piece.at, origin: t });
+      else written.push({ t: piece.at, dur: piece.dur, origin: t, start: piece.start });
     });
+    const slur = slurOf(pieces);
+    if (slur) tieSpans.push({ ...slur, origin: t });
+  });
+
+  /* Pieces after a note's first are written again, with the same marks */
+  const repeats = written.filter(item => item.start === false).map(item => ({ item, ...marksAt(item.origin) }));
+  for (const { item, marks, strums } of repeats) {
+    const spot = spotOf(item.t);
+    if (!spot) continue;
+    marks.forEach(m => bars[spot.bar].marks.push({ ...m, ratio: spot.ratio, text: m.text.replace(/[↑~]$/, '') }));
+    strums.forEach(m => bars[spot.bar].strums.push({ ...m, ratio: spot.ratio }));
+  }
+
+  for (const { at, origin } of dashes) {
+    const spot = spotOf(at);
+    const { marks, strums } = marksAt(origin);
+    const rows = [...marks.map(m => m.string), ...(strums.length ? [STRUM_HOLD_ROW] : [])];
+    if (spot) rows.forEach(row => bars[spot.bar].holds.push({ ratio: spot.ratio, row }));
+  }
+
+  for (const { from, to, origin } of tieSpans) {
+    const first = spotOf(from);
+    const last = spotOf(to);
+    if (!first || !last) continue;
+    const { marks, strums } = marksAt(origin);
+    const row = Math.min(...marks.map(m => m.string), ...strums.map(m => m.from));
+    splitSpan(first, last).forEach(({ bar, ...span }) => bars[bar].rhythmTies.push({ ...span, row: Number.isFinite(row) ? row : 0 }));
+  }
+
+  /* A technique's arc leaves from the last written piece of the note before it, clear of that note's own slur */
+  for (const t of links) {
+    const lastPiece = written
+      .filter(item => Math.abs(item.origin - t.fromAt) < EPS && item.t < t.at - EPS)
+      .reduce((latest, item) => Math.max(latest, item.t), t.fromAt);
+    const from = locate(lastPiece);
+    const to = locate(t.at);
+    if (!from || !to) continue;
+    splitSpan(from, to).forEach(({ bar, ...arc }, i) => {
+      bars[bar].arcs.push({ ...arc, string: t.string - 1, label: i === 0 ? LINK_LABELS[t.type] ?? '' : '' });
+    });
+  }
+
+  bars.forEach((bar, b) => {
+    const items = written
+      .filter(item => spotOf(item.t)?.bar === b)
+      .sort((x, y) => x.t - y.t)
+      .map((item, i, list) => {
+        const next = list[i + 1]?.t ?? (b + 1) * beats;
+        return {
+          t: item.t,
+          ratio: (item.t - b * beats) / beats,
+          flags: item.third ? flagsFor(notated(sounding.get(item.origin))) : flagsFor(Math.min(item.dur, next - item.t) * 4 / denominator),
+          triple: tripleOf.get(item.origin),
+          rows: [...new Set(stemRows.get(item.origin) ?? [])].sort((p, q) => p - q),
+          bare: ['whole', 'half', 'quarter'].includes(restKinds.get(item.origin)) && !stemRows.has(item.origin),
+        };
+      });
+
     for (const first of items.filter(item => item.triple !== undefined && Math.abs(item.t - item.triple) < EPS)) {
       const last = items.find(item => Math.abs(item.t - (first.t + 2 * THIRD)) < EPS);
       if (last) bar.tuplets.push({ r1: first.ratio, r2: last.ratio });
     }
     /* Rests of a quarter or longer stand alone; shorter ones keep a stem to carry beams */
-    const bare = item => ['whole', 'half', 'quarter'].includes(restKinds.get(item.t)) && !stemRows.has(item.t);
-    items.filter(item => !bare(item)).forEach(item => bar.stems.push({
-      ratio: item.ratio,
-      rows: [...new Set(stemRows.get(item.t) ?? [])].sort((a, b) => a - b),
-    }));
+    items.filter(item => !item.bare).forEach(item => bar.stems.push({ ratio: item.ratio, rows: item.rows }));
 
     let i = 0;
     while (i < items.length) {
@@ -233,38 +269,54 @@ function layoutResolved({ signature, count, notes, techniques, rests, chordMarks
     }
   });
 
-  /* Jianpu melody row */
-  const quarterBeats = denominator / 4;
-  const melody = [...melodyNotes]
-    .sort((a, b) => a.at - b.at)
-    .map(m => ({ ...m, spot: locate(m.at), ...rhythm(m.dur * 4 / denominator) }))
-    .filter(m => m.spot);
+  /* Jianpu melody row: the same beat pieces as the tab, with a dash for each continuation beat */
+  const jianpuOptions = { ...splitOptions, jianpu: true };
+  const melody = [];
+  const melodySlurs = [];
+  const sorted = [...melodyNotes].sort((a, b) => a.at - b.at);
+  const owned = sorted.map((m, i) => {
+    const dur = Math.min(m.dur, (sorted[i + 1]?.at ?? Infinity) - m.at);
+    const pieces = splitNote({ at: m.at, dur }, jianpuOptions);
+    const own = [];
+    for (const piece of pieces) {
+      const spot = locate(piece.at);
+      if (!spot) continue;
+      if (piece.kind === 'hold' && m.degree) {
+        bars[spot.bar].dashes.push({ ratio: spot.ratio });
+        continue;
+      }
+      const shape = piece.kind === 'hold' ? { lines: 0, dot: false } : rhythm(piece.dur * 4 / denominator);
+      own.push({ ...m, at: piece.at, dur: piece.dur, spot, lines: shape.lines, dot: !!piece.dot && shape.dot, start: piece.start });
+    }
+    melody.push(...own);
+    return { own, slur: m.degree ? slurOf(pieces) : null };
+  });
+  owned.forEach(({ own, slur }, i) => {
+    if (slur && own.length > 1) melodySlurs.push({ from: own[0].spot, to: own.at(-1).spot });
+    const next = owned[i + 1]?.own[0];
+    if (sorted[i].tie && own.length && next) melodySlurs.push({ from: own.at(-1).spot, to: next.spot });
+  });
 
   for (const m of melody) {
     bars[m.spot.bar].melody.push({
       ratio: m.spot.ratio,
       digit: m.degree,
-      acc: m.acc || 0,
+      acc: m.start ? m.acc || 0 : 0,
       octave: m.octave || 0,
       lines: m.lines,
-      dot: m.dot && m.dashes === 0,
+      dot: m.dot,
     });
-    for (let k = 1; k <= m.dashes; k++) {
-      const spot = locate(m.at + k * quarterBeats);
-      if (spot) bars[spot.bar].dashes.push({ ratio: spot.ratio, dot: m.dot && k === m.dashes });
-    }
   }
 
-  const ties = [];
-  melody.forEach((m, i) => {
-    if (!m.tie || !melody[i + 1]) return;
-    for (const piece of splitSpan(m.spot, melody[i + 1].spot)) {
-      const last = ties[ties.length - 1];
+  const slurs = [];
+  for (const slur of melodySlurs) {
+    for (const piece of splitSpan(slur.from, slur.to)) {
+      const last = slurs[slurs.length - 1];
       if (last && last.bar === piece.bar && last.edge !== 'right' && Math.abs(last.r2 - piece.r1) < EPS) last.r2 = piece.r2;
-      else ties.push(piece);
+      else slurs.push(piece);
     }
-  });
-  for (const { bar, ...tie } of ties) bars[bar].melodyTies.push(tie);
+  }
+  for (const { bar, ...tie } of slurs) bars[bar].melodyTies.push(tie);
 
   const connects = (a, b, level) => Math.abs(a.at + a.dur - b.at) < EPS
     && a.spot.bar === b.spot.bar
@@ -310,13 +362,30 @@ export function layoutPart(tab, part) {
 /* A basic drawn as one bar, with a line for each lane instead of each string */
 export function layoutBasic(basic) {
   const notes = basic.events.flatMap(event => {
-    if (event.kind === 'pluck') return [{ at: event.at, dur: event.dur, string: event.lane + 1 }];
+    if (event.kind === 'pluck') return [{
+      at: event.at, dur: event.dur, string: event.lane + 1,
+      ...(event.fret != null && { fret: event.fret, explicit: true }),
+    }];
     const [low, high] = [Math.min(event.from, event.to), Math.max(event.from, event.to)];
     return Array.from({ length: high - low + 1 }, (_, i) => ({
       at: event.at, dur: event.dur, string: low + i + 1, strum: strumDirection(event), soft: !!event.soft && !event.arp, arp: !!event.arp,
     }));
   });
+  const techniques = basic.events.flatMap(event => {
+    if (event.kind !== 'pluck' || !event.technique) return [];
+    const previous = basic.events
+      .filter(note => note.kind === 'pluck' && note.lane === event.lane && note.at < event.at)
+      .sort((a, b) => a.at - b.at)
+      .at(-1);
+    if (TECHNIQUES.find(technique => technique.type === event.technique)?.needsPrevious && !previous) return [];
+    return [{
+      at: event.at,
+      string: event.lane + 1,
+      type: event.technique,
+      ...(previous && { fromAt: previous.at }),
+    }];
+  });
   const signature = [basic.length, 4];
-  const [bar] = layoutResolved({ signature, count: 1, notes, techniques: [], rests: [], chordMarks: [], melody: [], lyrics: [] }).bars;
+  const [bar] = layoutResolved({ signature, count: 1, notes, techniques, rests: [], chordMarks: [], melody: [], lyrics: [] }).bars;
   return { ...bar, beats: basic.length, signature };
 }

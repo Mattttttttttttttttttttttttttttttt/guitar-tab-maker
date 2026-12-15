@@ -144,7 +144,7 @@ function renderMelody(bar) {
       Array.from({ length: Math.abs(m.octave) }, (_, k) => at(`jp-oct ${m.octave > 0 ? 'up' : 'down'}`, { k })),
       m.dot && h('span', { class: 'jp-aug' }))),
     bar.melodyTies.map(t => at(`jp-tie${edgeClass(t.edge)}`, { r1: w(t.r1), r2: w(t.r2) })),
-    bar.dashes.map(d => at('jp-dash', { r: w(d.ratio) }, d.dot && h('span', { class: 'jp-aug' }))),
+    bar.dashes.map(d => at('jp-dash', { r: w(d.ratio) })),
     bar.underlines.map(u => at('jp-line', { r1: w(u.r1), r2: w(u.r2), lvl: u.level })));
 }
 

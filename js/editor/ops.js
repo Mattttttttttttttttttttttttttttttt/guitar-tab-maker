@@ -206,8 +206,11 @@ function writeBasic(tab, part, event, previousDur = event.dur) {
   const basic = tab.basics.find(b => b.id === event.basic?.id);
   if (!chord || !basic) return;
   if (event.phase === undefined) squeeze(tab, part, { at: event.at, dur: event.dur, rows: STRINGS });
-  part.notes.push(...expandBasic({ basic, args: event.basic.args, chord, start: event.at, dur: event.dur, phase: event.phase }).notes);
+  const expanded = expandBasic({ basic, args: event.basic.args, chord, start: event.at, dur: event.dur, phase: event.phase });
+  part.notes.push(...expanded.notes);
+  part.techniques.push(...expanded.techniques);
   part.notes.sort(byAt);
+  part.techniques.sort(byAt);
 }
 
 /* Whether the notes under a chord are still exactly what its basic wrote */
