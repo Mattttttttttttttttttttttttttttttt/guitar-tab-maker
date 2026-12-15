@@ -16,7 +16,7 @@ import { join, resolve, sep } from 'node:path';
  * Return plain text; it is escaped when written. An empty description or image leaves that tag out.
  */
 const TEMPLATE = {
-  title: tab => `${tab.title || 'Untitled'}${tab.artist ? `- ${tab.artist}` : ''} · Guitar Tab`,
+  title: tab => `${tab.title || 'Untitled'}${tab.artist ? ` - ${tab.artist}` : ''} · Guitar Tab`,
   description: tab => {
     return `Complete guitar tab for: ${tab.title || 'an untitled song'}${tab.artist ? ` by ${tab.artist}` : ''}.\nCreate your own tabs on Guitar Tab Maker`;
   },
@@ -27,7 +27,7 @@ const TEMPLATE = {
 };
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const SITE = ['index.html', 'css', 'js', 'edit', 'tab', 'library', 'licenses', 'tabs'];
+const SITE = ['index.html', 'css', 'js', 'edit', 'tab', 'library', 'licenses', 'tabs', 'icons'];
 const GENERATOR = '<meta name="generator" content="gtm-build">';
 
 const escape = text => String(text).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
