@@ -18,13 +18,13 @@ mountNav();
 
 const actions = document.getElementById('actions');
 const root = document.getElementById('tab-root');
-const id = new URLSearchParams(location.search).get('id');
+const id = new URLSearchParams(location.search).get('id') ?? document.body.dataset.tab;
 const tab = id ? await loadTab(id) : null;
 
 if (!tab) {
   root.append(h('p', { class: 'view-missing' }, 'Tab not found.'));
 } else {
-  document.title = `${tab.title || 'Untitled'} · Guitar Tab Maker`;
+  if (id !== document.body.dataset.tab) document.title = `${tab.title || 'Untitled'} · Guitar Tab Maker`;
   if (isLocalId(id)) {
     actions.append(h('a', { class: 'btn', href: urlFor(EDITOR, id) }, 'Edit'));
   }

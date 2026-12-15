@@ -1,7 +1,38 @@
 [
   {
-    "id": "example",
-    "title": "Example Song",
-    "artist": "Matt"
+    "id": "actor",
+    "title": "Actor",
+    "artist": "Conan Gray",
+    "slug": "actor"
+  },
+  {
+    "id": "family-line",
+    "title": "Family Line",
+    "artist": "Conan Gray",
+    "slug": "family-line"
+  },
+  {
+    "id": "footnote",
+    "title": "Footnote",
+    "artist": "Conan Gray",
+    "slug": "footnote"
+  },
+  {
+    "id": "the-best",
+    "title": "The Best",
+    "artist": "Conan Gray",
+    "slug": "the-best"
+  },
+  {
+    "id": "when-you-were-mine",
+    "title": "When You Were Mine",
+    "artist": "Hayd",
+    "slug": "when-you-were-mine"
+  },
+  {
+    "id": "yours",
+    "title": "Yours",
+    "artist": "Conan Gray",
+    "slug": "yours"
   }
 ]

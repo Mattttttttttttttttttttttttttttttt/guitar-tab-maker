@@ -6,8 +6,8 @@ import { listLocalTabs, listMattTabs } from '../store.js';
 const VIEWER = new URL('../../tab/', import.meta.url);
 
 function card(tab) {
-  const href = new URL(VIEWER);
-  href.searchParams.set('id', tab.id);
+  const href = new URL(tab.slug ? `${tab.slug}/` : VIEWER, VIEWER);
+  if (!tab.slug) href.searchParams.set('id', tab.id);
   return h('a', { class: 'tab-card', href: href.href },
     h('div', { class: 'tab-card-title' }, tab.title || 'Untitled'),
     tab.artist && h('div', { class: 'tab-card-artist' }, tab.artist));
