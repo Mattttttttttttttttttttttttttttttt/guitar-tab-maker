@@ -193,7 +193,9 @@ export function expandBasic({ basic, args, chord, start, dur, phase }) {
     for (const event of basic.events) {
       const at = base + event.at;
       if (continued && (at < start - EPS || at >= start + dur - EPS)) continue;
-      if (event.kind === 'pluck') {
+      if (event.kind === 'rest') {
+        notes.push({ at, dur: event.dur, string: null, rest: true });
+      } else if (event.kind === 'pluck') {
         const lane = basic.lanes[event.lane];
         const fret = isSingleStringLane(lane) ? event.fret : undefined;
         const strings = resolveLane(lane, chord, bindings);
@@ -255,6 +257,7 @@ function strumNotes(note, chord) {
 function resolveTyped(tab, part, warn) {
   const chords = new Map(tab.chords.map(c => [c.id, c]));
   const notes = [];
+  const chordless = [];
   for (const note of part.notes) {
     if (note.rest) continue;
     const event = chordAt(part, note.at);
@@ -265,16 +268,21 @@ function resolveTyped(tab, part, warn) {
       continue;
     }
     const string = note.string === 'R' ? chord?.root : note.string;
-    if (!string) { warn('The root string needs a chord above the note.', note.at); continue; }
+    if (!string) { chordless.push(note); continue; }
     const fret = note.fret ?? chord?.frets[string - 1] ?? null;
-    if (fret == null) warn(`String ${string} has no fret here.`, note.at);
+    if (fret == null && chord) warn(`String ${string} has no fret here.`, note.at);
+    else if (fret == null) chordless.push(note);
     notes.push({ at: note.at, dur: note.dur, string, fret, explicit: note.fret != null });
+  }
+  if (chordless.length) {
+    const count = chordless.length;
+    warn(`${partLabel(part)}: ${count} ${count === 1 ? '× note has' : '× notes have'} no chord above ${count === 1 ? 'it' : 'them'}.`, chordless[0].at);
   }
   return notes;
 }
 
 const rounded = beats => beats.toFixed(6);
-const signature = n => [rounded(n.at), rounded(n.dur), n.string, n.fret, n.strum ?? '', n.soft ? 1 : 0, n.arp ? 1 : 0].join('|');
+const signature = n => [rounded(n.at), rounded(n.dur), n.rest ? 'rest' : n.string, n.fret, n.strum ?? '', n.soft ? 1 : 0, n.arp ? 1 : 0].join('|');
 
 /*
  * The basic whose notes fill a chord exactly as written: the one the chord was given,
@@ -283,9 +291,10 @@ const signature = n => [rounded(n.at), rounded(n.dur), n.string, n.fret, n.strum
 function matchBasic(tab, part, event, notes) {
   const chord = tab.chords.find(c => c.id === event.chord);
   const end = event.at + event.dur;
-  if (!chord || part.notes.some(n => n.rest && n.at < end - EPS && n.at + n.dur > event.at + EPS)) return null;
+  if (!chord) return null;
 
-  const written = notes.filter(n => n.at >= event.at - EPS && n.at < end - EPS).map(signature).sort().join();
+  const inside = n => n.at >= event.at - EPS && n.at < end - EPS;
+  const written = [...notes.filter(inside), ...part.notes.filter(n => n.rest && inside(n))].map(signature).sort().join();
   const candidates = [
     ...(event.basic ? [event.basic] : []),
     ...tab.basics.filter(b => !b.params.length).map(b => ({ id: b.id, args: [] })),
@@ -294,7 +303,7 @@ function matchBasic(tab, part, event, notes) {
     const basic = tab.basics.find(b => b.id === id);
     if (!basic) continue;
     const result = expandBasic({ basic, args, chord, start: event.at, dur: event.dur, phase: event.phase });
-    const expected = result.notes.flatMap(n => (n.strum ? strumNotes(n, chord) : [{
+    const expected = result.notes.flatMap(n => (n.rest ? [n] : n.strum ? strumNotes(n, chord) : [{
       at: n.at, dur: n.dur, string: n.string, fret: n.fret ?? chord.frets[n.string - 1],
     }])).map(signature).sort().join();
     if (expected && expected === written) return { basic, warnings: result.warnings };

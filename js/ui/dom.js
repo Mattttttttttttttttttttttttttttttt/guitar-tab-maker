@@ -33,3 +33,10 @@ const ICONS = {
 };
 
 export const icon = name => svg(ICONS[name]);
+
+/* Focuses a field with its whole text selected, as arriving by arrow key should */
+export function focusAll(el) {
+  if (!el) return;
+  el.focus();
+  el.select?.();
+}

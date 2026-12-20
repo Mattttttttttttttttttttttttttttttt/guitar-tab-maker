@@ -1,4 +1,4 @@
-import { h } from '../ui/dom.js';
+import { focusAll, h } from '../ui/dom.js';
 import { field, formModal, input, select } from '../ui/forms.js';
 import { chordDiagram } from '../diagram.js';
 import { STRINGS, clone, uid } from '../model.js';
@@ -69,7 +69,7 @@ export function chordDialog({ chord, onSave }) {
 
 /* ── Progression ── */
 
-export function progressionDialog({ progression, chords, library, beats, onSave }) {
+export function progressionDialog({ progression, title, chords, library, beats, onSave }) {
   const draft = progression ? clone(progression) : { id: uid('prog'), name: '', steps: [] };
   const name = input({ value: draft.name, placeholder: 'Auto', 'data-autofocus': true });
   const list = h('div', { class: 'step-list' });
@@ -106,7 +106,7 @@ export function progressionDialog({ progression, chords, library, beats, onSave 
     const down = e.key === 'ArrowDown';
     if (down && index === rows.length - 1) addRow();
     const next = rows[index + (down ? 1 : -1)];
-    if (next) fieldsOf(next)[column].focus();
+    if (next) focusAll(fieldsOf(next)[column]);
   });
 
   const body = h('div', { class: 'form-body' },
@@ -117,7 +117,7 @@ export function progressionDialog({ progression, chords, library, beats, onSave 
       h('button', { class: 'btn btn-small', type: 'button', onclick: () => { addRow(); rows.at(-1).chord.field.focus(); } }, 'Add chord')));
 
   formModal({
-    title: progression ? 'Edit progression' : 'New progression',
+    title: title ?? (progression ? 'Edit progression' : 'New progression'),
     body,
     onSubmit() {
       if (!rows.length) return 'Add at least one chord.';

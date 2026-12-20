@@ -34,6 +34,7 @@ function showMessage(text, actions = []) {
 
 async function start() {
   let tab;
+  let fresh = false;
   if (id) {
     tab = await loadTab(id);
     if (!tab) return showMessage('Tab not found.');
@@ -52,6 +53,7 @@ async function start() {
     }
   } else {
     tab = emptyTab(getLibrary());
+    fresh = true;
   }
   for (const part of tab.parts) {
     part.id ??= uid('part');
@@ -59,10 +61,10 @@ async function start() {
   }
   tab.chords.sort(compareChords);
   tab.basics.sort(compareNames);
-  mount(tab);
+  mount(tab, fresh);
 }
 
-function mount(tab) {
+function mount(tab, fresh) {
   const store = createStore(tab);
   const ctx = { store, collapsed: new Set(), libraryChords: () => getLibrary().chords, libraryBasics: () => getLibrary().basics };
 
@@ -180,6 +182,7 @@ function mount(tab) {
     extraChords: () => getLibrary().chords,
     beatsPerBar: () => beatsPerBar(store.tab.timeSignature),
     sectionActions: kind => (kind === 'chord' ? [] : [fromLibraryButton(kind)]),
+    expanded: fresh,
   });
 
   function inLibrary(kind, item) {
@@ -315,6 +318,14 @@ function mount(tab) {
     store.tab.parts.forEach(p => setBadge(p.id, counts.get(p.id) ?? 0));
   }
 
+  function showPart(partId, at) {
+    jumpTo(partId, at);
+    partsHost.querySelector(`.part-card[data-part="${partId}"]`)?.scrollIntoView({ block: 'center' });
+    focusPart(partId);
+  }
+
+  ctx.showPart = showPart;
+
   function updateWarnings() {
     const all = validateTab(store.tab);
     warnings.el.hidden = all.length === 0;
@@ -323,11 +334,7 @@ function mount(tab) {
       w.partId
         ? h('button', {
           class: 'warning-link', type: 'button',
-          onclick: () => {
-            jumpTo(w.partId, w.at ?? 0);
-            partsHost.querySelector(`.part-card[data-part="${w.partId}"]`)?.scrollIntoView({ block: 'center' });
-            focusPart(w.partId);
-          },
+          onclick: () => showPart(w.partId, w.at ?? 0),
         }, w.message)
         : w.message)));
     updateBadges();
@@ -342,7 +349,7 @@ function mount(tab) {
     disposePreview?.destroy();
     disposePreview = null;
     try {
-      disposePreview = mountTab(previewHost, clone(store.tab));
+      disposePreview = mountTab(previewHost, clone(store.tab), { onBarClick: ({ partId, at }) => showPart(partId, at) });
     } catch {
       previewHost.replaceChildren(h('p', { class: 'form-text' }, 'The preview is unavailable until the tab is complete.'));
     }
@@ -372,7 +379,7 @@ function mount(tab) {
     section('details', detailsHost),
     panelsHost,
     section('parts', h('div', {}, partsHost, addPart)),
-    section('preview', previewHost, true));
+    section('preview', previewHost, !fresh));
 
   renderDetails();
   renderParts();

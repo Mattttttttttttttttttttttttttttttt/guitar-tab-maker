@@ -11,10 +11,13 @@ const DRAG_PX = 4;
 const EDGE_PX = 28;
 const SCROLL_PX = 24;
 const EPS = 1e-9;
+const NOTICE_MS = 3000;
 
 export const prefs = { dur: 0.5, soft: false };
 
-export const keyOf = e => (e.key.length === 1 ? e.key.toLowerCase() : e.key);
+/* With Num Lock on, Shift turns a numpad digit into End, ↓ and the like; it is still the digit */
+const numpadDigit = e => (e.shiftKey && e.getModifierState?.('NumLock') ? e.code.match(/^Numpad(\d)$/)?.[1] : undefined);
+export const keyOf = e => numpadDigit(e) ?? (e.key.length === 1 ? e.key.toLowerCase() : e.key);
 export const digitOf = e => e.code.match(/^(?:Digit|Numpad)(\d)$/)?.[1];
 const MODIFIER_KEYS = ['Shift', 'Control', 'Alt', 'Meta'];
 const TOGGLE_DELAY_MS = 250;
@@ -54,6 +57,8 @@ let clipboard = null;  /* [{ layer, slot, rows, rel, dur, data }] */
  *   strums?: true      the layer has strums, so the soft/harsh switch shows
  *   items()            [{ slot, at, dur, rows }] everything that can be selected
  *   move(items, delta, layerIds) the edit that moves those items; layerIds are the layers moving together
+ *   scale(items, anchor, factor, layerIds) the edit that multiplies the items' starts, measured from the anchor, and their lengths
+ *   stretches?: false  the item's length is not a duration, so scaling leaves it alone
  *   remove(items)      the edit that deletes those items
  *   copy(item)         a copy of the item's data
  *   paste(entries, replaced) the edit that writes copied entries, removing the items they replace
@@ -61,7 +66,7 @@ let clipboard = null;  /* [{ layer, slot, rows, rel, dur, data }] */
  *
  * config: { id, cursor, ariaLabel, length(), perBar(), marks(), edit(mutate, options),
  *           layers(api), labelPx?, help?(layerId), extras?: [elements],
- *           sync?() refreshes whatever replaced this grid after an edit, openChord?() the chord-here dialog }
+ *           sync?() refreshes whatever replaced this grid after an edit, onRefresh?() runs after each repaint, openChord?() the chord-here dialog, openProgression?() the apply-progression dialog }
  */
 export function createGrid(config) {
   const { cursor, length, perBar, labelPx = LABEL_PX } = config;
@@ -186,7 +191,9 @@ export function createGrid(config) {
     class: 'btn btn-small', type: 'button', title: 'Soft or harsh strum (S)', 'data-focus-key': `${config.id}:strum`,
     onclick: () => { toggleStrum(); api.focus(); },
   });
-  const status = h('span', { class: 'pe-status' });
+  const status = h('span', { class: 'pe-status', 'aria-live': 'polite' });
+  let notice = null;
+  let noticeTimer = null;
   const toolbar = h('div', { class: 'pe-toolbar' },
     toolButtons.length > 0 && h('div', { class: 'tools', role: 'group', 'aria-label': 'Input tool' }, toolButtons),
     stepButton, strumButton, helpButton, status,
@@ -249,9 +256,10 @@ export function createGrid(config) {
     stepButton.textContent = `Step ${durLabel(prefs.dur)}`;
     strumButton.hidden = !layer.strums;
     strumButton.textContent = `Strum ${prefs.soft ? 'soft' : 'harsh'}`;
-    status.textContent = layer.status?.() ?? '';
+    status.textContent = notice ?? layer.status?.() ?? '';
 
     paintSelection();
+    config.onRefresh?.();
 
     const reveal = () => {
       const left = originPx + x(cursor.at);
@@ -353,6 +361,51 @@ export function createGrid(config) {
     applyKeepingSelection(groups.map(([layer, group]) => layer.move(group, delta, together)));
   }
 
+  function warn(text) {
+    notice = text;
+    clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(() => { notice = null; refresh(); }, NOTICE_MS);
+    refresh();
+  }
+
+  /* Plays the selection at twice or half the speed, starting where it starts */
+  function scaleSelection(factor) {
+    const chosen = selectedItems();
+    if (!chosen.length) return;
+    const anchor = Math.min(...chosen.map(item => item.at));
+    const scaled = chosen.map(item => {
+      const stretches = item.layer.stretches !== false;
+      return { ...item, at: anchor + (item.at - anchor) * factor, dur: stretches ? item.dur * factor : item.dur };
+    });
+    const onGrid = value => Math.abs(value / STEP - Math.round(value / STEP)) < EPS;
+    if (factor < 1) {
+      const stretched = scaled.filter(item => item.layer.stretches !== false);
+      if (stretched.some(item => item.dur < STEP - EPS)) {
+        warn('Can\'t speed up: a 16th can\'t get shorter');
+        return;
+      }
+      if (scaled.some(item => !onGrid(item.at)) || stretched.some(item => !onGrid(item.dur))) {
+        warn('Can\'t speed up: a note would fall between 16ths');
+        return;
+      }
+    }
+    const ids = new Set(chosen.map(idOf));
+    const staying = allItems().filter(item => !ids.has(idOf(item)));
+    if (scaled.some(item => item.at + item.dur > length() + EPS)) {
+      warn('Can\'t slow down: it would run past the end');
+      return;
+    }
+    if (scaled.some(item => staying.some(other => other.layer === item.layer && overlaps(item, other)))) {
+      warn(`Can't ${factor < 1 ? 'speed up' : 'slow down'}: a later note is in the way`);
+      return;
+    }
+    cursor.selection = { items: remembered(scaled) };
+    cursor.at = clampAt(anchor);
+    const groups = byLayer(chosen);
+    const together = groups.map(([layer]) => layer.id);
+    applyKeepingSelection(groups.map(([layer, group]) => layer.scale(group, anchor, factor, together)));
+  }
+
   function copySelection() {
     const chosen = selectedItems();
     if (!chosen.length) return false;
@@ -407,7 +460,7 @@ export function createGrid(config) {
     const pixels = e.clientX - rect.left;
     const time = beatAt(pixels);
     const hit = current().snap?.(cursor.row, time);
-    cursor.at = hit == null || Math.abs(hit - time) < EPS ? gridAt(columnAt(pixels) * STEP) : clampAt(hit);
+    cursor.at = hit == null || Math.abs(time - hit) >= STEP - EPS ? gridAt(columnAt(pixels) * STEP) : clampAt(hit);
     refresh();
   }
 
@@ -493,7 +546,11 @@ export function createGrid(config) {
     api.focus();
     const groups = byLayer(selectedItems());
     const selection = groups.length === 1 ? groups[0][0].selectionMenu?.(groups[0][1]) ?? [] : [];
-    const items = [...selection, ...(current().menu?.(cursor.row, cursor.at) ?? [])];
+    const speed = cursor.selection ? [
+      { label: 'Speed up', onSelect: () => scaleSelection(0.5) },
+      { label: 'Slow down', onSelect: () => scaleSelection(2) },
+    ] : [];
+    const items = [...selection, ...speed, ...(current().menu?.(cursor.row, cursor.at) ?? [])];
     if (items.length) showMenu({ x: e.clientX, y: e.clientY, items, label: 'Note actions' });
   });
 
@@ -586,6 +643,10 @@ export function createGrid(config) {
         case 'c':
           if (e.shiftKey || !config.openChord || layer.id === 'lyrics') return false;
           config.openChord();
+          return true;
+        case 'p':
+          if (e.shiftKey || !config.openProgression || layer.id === 'lyrics') return false;
+          config.openProgression();
           return true;
         case 's': if (!layer.strums) return false; toggleStrum(); return true;
         default: return false;

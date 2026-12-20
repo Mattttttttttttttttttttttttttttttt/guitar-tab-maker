@@ -1,6 +1,6 @@
 import { mountNav } from '../nav.js';
 import { h } from '../ui/dom.js';
-import { createAutoscroll } from '../autoscroll.js';
+import { createAutoscroll, visibleHeight } from '../autoscroll.js';
 import { mountBasicView } from '../basic-view.js';
 import { mountTab } from '../render.js';
 import { duplicateTab, isLocalId, loadTab } from '../store.js';
@@ -36,19 +36,23 @@ if (!tab) {
       if (copy) location.href = urlFor(VIEWER, copy.id);
     },
   }, 'Duplicate'));
-  const view = mountTab(root, tab);
+  const view = mountTab(root, tab, { fitHeight: visibleHeight });
   let scroll = null;
   let scroller = null;
   if (tab.bpm > 0) {
-    scroller = h('button', { class: 'btn', type: 'button' }, 'Autoscroll');
-    scroll = createAutoscroll(tab, view, () => { scroller.textContent = 'Autoscroll'; });
+    scroller = h('button', { class: 'btn autoscroll-btn', type: 'button' }, 'Autoscroll');
+    scroll = createAutoscroll(tab, view, {
+      onStart: () => {
+        scroller.style.minWidth = `${scroller.offsetWidth}px`;
+        scroller.textContent = 'Stop';
+      },
+      onStop: () => { scroller.textContent = 'Autoscroll'; },
+    });
     scroller.onclick = () => {
       if (scroll.isRunning()) {
         scroll.stop();
         return;
       }
-      scroller.style.minWidth = `${scroller.offsetWidth}px`;
-      scroller.textContent = 'Stop';
       scroll.start();
     };
   }

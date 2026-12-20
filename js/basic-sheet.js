@@ -68,7 +68,11 @@ function describePart(tab, part) {
     const [from, to] = [first * beats, end * beats];
     const within = at => at >= from - EPS && at < to - EPS;
     const barsOf = staff.slice(first, end);
-    const tabbed = barsOf.some((_, k) => needsTab.has(first + k));
+    const tab = barsOf
+      .map(({ chords: _chords, lyrics: _lyrics, ...bar }, k) => ({
+        at: k * beats, bar: { ...bar, chords: [], beats, signature, showSignature: false, lyricLines: [[]] },
+      }))
+      .filter((_, k) => needsTab.has(first + k));
     return {
       beats: (end - first) * beats,
       chords: part.chords.filter(event => within(event.at)).sort((a, b) => a.at - b.at).map(event => {
@@ -79,9 +83,7 @@ function describePart(tab, part) {
       lyrics: (part.lyrics ?? []).filter(lyric => within(lyric.at))
         .map(lyric => ({ at: lyric.at - from, text: lyric.text.replaceAll(LINE_BREAK, '').trim() }))
         .filter(lyric => lyric.text),
-      tab: tabbed ? barsOf.map(({ chords: _chords, lyrics: _lyrics, ...bar }) => ({
-        ...bar, chords: [], beats, signature, showSignature: false, lyricLines: [[]],
-      })) : null,
+      tab: tab.length ? tab : null,
     };
   });
   return { part, lines, basic: partBasic, stamps };

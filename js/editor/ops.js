@@ -1,3 +1,4 @@
+import { onTrack } from './track.js';
 import { STRINGS, chordAt, compareChords, compareNames, expandBasic, resolvePart, strumStrings, uid } from '../model.js';
 
 const EPS = 1e-9;
@@ -96,30 +97,39 @@ export function removeNotes(tab, part, at, string) {
   return removed.length;
 }
 
-/* Delete cuts a held note short when the cursor is in its middle, and removes it when the cursor is at its start */
+/*
+ * Delete cuts a held note short when the cursor is in its middle, and removes it when the cursor is at its start.
+ * Notes on the cursor's track are the ones; with none there, every held note is.
+ */
 export function trimAt(tab, part, at, string) {
-  const held = part.notes.filter(n => coversAt(n, at));
-  const target = held.find(n => !n.strum && !n.rest && stringOf(tab, part, n) === string)
-    ?? held.find(n => n.strum)
-    ?? held.find(n => n.rest);
-  if (!target) return;
-  if (target.at < at - EPS) target.dur = at - target.at;
-  else removeNotes(tab, part, target.at, target.strum || target.rest ? null : string);
+  const targets = onTrack(part.notes.filter(n => coversAt(n, at)), ...trackTests(tab, part, string));
+  discard(tab, part, targets.filter(n => n.at >= at - EPS));
+  for (const note of targets) if (note.at < at - EPS) note.dur = at - note.at;
 }
+
+const trackTests = (tab, part, string) => [
+  n => !n.strum && !n.rest && stringOf(tab, part, n) === string,
+  n => rowsOf(tab, part, n).includes(string),
+];
 
 /*
  * Holding a note longer pushes back whatever followed it.
- * With a selection only the selected notes are held. Otherwise a lone note ending at the cursor is
- * held whichever string the cursor is on, and among several only the one on the cursor's string.
+ * With a selection only the selected notes are held. Otherwise the notes ending at the cursor on its track are,
+ * or all of them when none is.
  */
-export function extendNotes(tab, part, at, by, length, { selected, string }) {
-  const ending = part.notes.filter(n => same(reach(n), at));
-  const eligible = selected
-    ? note => selected.some(item => item.slot === slotOf(tab, part, note) && same(item.at, note.at))
-    : ending.length === 1 ? () => true : note => rowsOf(tab, part, note).includes(string);
-  for (const note of ending.filter(eligible)) {
+function extensionTargets(tab, part, at, by, length, { selected, string }) {
+  const growable = part.notes
+    .filter(n => same(reach(n), at))
+    .filter(n => Math.min(n.dur + by, length - n.at) > n.dur + EPS);
+  if (selected) return growable.filter(note => selected.some(item => item.slot === slotOf(tab, part, note) && same(item.at, note.at)));
+  return onTrack(growable, ...trackTests(tab, part, string));
+}
+
+export const canExtendNotes = (...args) => extensionTargets(...args).length > 0;
+
+export function extendNotes(tab, part, at, by, length, options) {
+  for (const note of extensionTargets(tab, part, at, by, length, options)) {
     const dur = Math.min(note.dur + by, length - note.at);
-    if (dur <= note.dur + EPS) continue;
     squeeze(tab, part, { at, dur: dur - note.dur, rows: rowsOf(tab, part, note) }, note);
     note.dur = dur;
   }
@@ -173,6 +183,11 @@ export function trimMelody(part, at) {
   } else {
     part.melody = part.melody.filter(m => m !== target);
   }
+}
+
+export function canExtendMelody(part, at, by, length) {
+  const previous = part.melody.find(m => same(m.at + m.dur, at));
+  return !!previous && Math.min(previous.dur + by, length - previous.at) > previous.dur + EPS;
 }
 
 export function extendMelody(part, at, by, length) {
@@ -261,6 +276,13 @@ export function removeChordEvent(tab, part, at) {
   return true;
 }
 
+/* Removes every chord that begins within a span, with the notes its basic wrote */
+export function clearChords(tab, part, from, to) {
+  for (const event of [...part.chords]) {
+    if (event.at >= from - EPS && event.at < to - EPS) removeChordEvent(tab, part, event.at);
+  }
+}
+
 /* Bring a chord from the library or the defaults into a tab */
 export function pullChord(tab, chord) {
   if (tab.chords.some(c => c.id === chord.id)) return;
@@ -311,15 +333,26 @@ function settleFret(tab, part, note, fret) {
   else note.fret = fret;
 }
 
-export function moveItems(tab, part, items, delta, settle = true) {
+/* Moves or rescales the items' notes and the techniques tied to them; `place` maps a start to its new one */
+function reposition(tab, part, items, place, settle, rescale = 1) {
   const notes = items.map(item => findNote(tab, part, item)).filter(Boolean);
   const frets = notes.map(note => (isPluck(note) ? fretOf(tab, part, note) : null));
   const techniques = part.techniques.filter(t => items.some(item => item.slot === `s${t.string}` && same(t.at, item.at)));
-  for (const note of notes) note.at += delta;
-  for (const technique of techniques) technique.at += delta;
+  for (const note of notes) {
+    note.at = place(note.at);
+    note.dur *= rescale;
+  }
+  for (const technique of techniques) technique.at = place(technique.at);
   if (settle) notes.forEach((note, i) => { if (frets[i] != null) settleFret(tab, part, note, frets[i]); });
   part.notes.sort(byAt);
+  part.techniques.sort(byAt);
 }
+
+export const moveItems = (tab, part, items, delta, settle = true) => reposition(tab, part, items, at => at + delta, settle);
+
+/* Everything keeps its place relative to the anchor, with starts and lengths multiplied by the factor */
+export const scaleItems = (tab, part, items, anchor, factor, settle = true) =>
+  reposition(tab, part, items, at => anchor + (at - anchor) * factor, settle, factor);
 
 export function copyItem(tab, part, item) {
   const note = findNote(tab, part, item);
@@ -360,6 +393,16 @@ export function makeTriplet(tab, part, items) {
 export function moveTimed(part, key, items, delta) {
   const found = items.map(item => part[key].find(e => same(e.at, item.at)));
   for (const event of found) if (event) event.at += delta;
+  part[key].sort(byAt);
+}
+
+export function scaleTimed(part, key, items, anchor, factor, stretch) {
+  const found = items.map(item => part[key].find(e => same(e.at, item.at)));
+  for (const event of found) {
+    if (!event) continue;
+    event.at = anchor + (event.at - anchor) * factor;
+    if (stretch && event.dur != null) event.dur *= factor;
+  }
   part[key].sort(byAt);
 }
 

@@ -21,7 +21,7 @@ export function select(options, value, props = {}) {
   }, option.label)));
 }
 
-export function formModal({ title, body, submitLabel = 'Save', cancelLabel = 'Cancel', onSubmit, onClose, extra }) {
+export function formModal({ title, body, submitLabel = 'Save', cancelLabel = 'Cancel', focusSubmit = false, onSubmit, onClose, extra }) {
   const error = h('div', { class: 'form-error', role: 'alert', hidden: true });
   const cancel = h('button', { class: 'btn', type: 'button' }, cancelLabel);
   const form = h('form', { class: 'form', novalidate: true },
@@ -32,7 +32,7 @@ export function formModal({ title, body, submitLabel = 'Save', cancelLabel = 'Ca
       extra,
       h('span', { class: 'spacer' }),
       cancel,
-      h('button', { class: 'btn btn-primary', type: 'submit' }, submitLabel)));
+      h('button', { class: 'btn btn-primary', type: 'submit', 'data-autofocus': focusSubmit }, submitLabel)));
 
   const modal = openModal({ content: form, label: title, onClose });
   cancel.addEventListener('click', modal.close);

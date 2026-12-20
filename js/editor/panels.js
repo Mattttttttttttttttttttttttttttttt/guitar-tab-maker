@@ -60,9 +60,10 @@ export function mountLibraryPanels(host, ctx) {
     });
   }
 
-  function actions(kind, item, edit) {
+  function actions(kind, item, edit, duplicate) {
     return h('div', { class: 'item-actions' },
       iconButton('edit', `Edit ${item.name}`, edit, `${kind}:${item.id}:edit`),
+      duplicate && iconButton('duplicate', `Duplicate ${item.name}`, duplicate, `${kind}:${item.id}:duplicate`),
       ctx.itemActions?.(kind, item),
       iconButton('trash', `${removeLabel} ${item.name}`, () => guardedDelete(kind, item), `${kind}:${item.id}:remove`));
   }
@@ -87,6 +88,13 @@ export function mountLibraryPanels(host, ctx) {
         h('div', { class: 'item-meta' }, label)),
       actions('progression', progression, () => progressionDialog({
         progression,
+        chords,
+        library: ctx.extraChords,
+        beats: barBeats(),
+        onSave: putProgression,
+      }), () => progressionDialog({
+        progression: { ...structuredClone(progression), id: uid('prog'), name: `${progression.name} copy` },
+        title: 'Duplicate progression',
         chords,
         library: ctx.extraChords,
         beats: barBeats(),

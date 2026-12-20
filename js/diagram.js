@@ -8,6 +8,10 @@ const BOTTOM = 3;
 const SYMBOL_Y = 3.5;
 const MIN_ROWS = 3;
 
+export const DIAGRAM_WIDTH_PX = SIDE * 2 + CELL_X * 5;
+/* How far left of its note a diagram starts, so its first string lines up with the note (see .diagram-box in tab.css) */
+export const DIAGRAM_ANCHOR_PX = SIDE + 4;
+
 function geometry(chord) {
   const frets = [...chord.frets].reverse();
   const pressed = frets.filter(f => f > 0);

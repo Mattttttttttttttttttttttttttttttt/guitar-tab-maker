@@ -4,7 +4,7 @@ import { openModal } from '../ui/modal.js';
 import { PART_KINDS, STRINGS, beatsPerBar, clone, partLabel, resolvePart, uid } from '../model.js';
 import { basicInput } from './basic-input.js';
 import { chordInput } from './chord-input.js';
-import { chordEventAt, putChordEvent, setChordBasic } from './ops.js';
+import { chordEventAt, clearChords, putChordEvent, setChordBasic } from './ops.js';
 
 const ATOMS = ['R', ...STRINGS];
 
@@ -99,13 +99,23 @@ export function progressionApplyDialog({ tab, libraryBasics, at, onApply }) {
   let chosen = null;
   let applied = false;
 
+  const pickList = h('div', { class: 'pick-list' }, tab.progressions.map((p, i) => h('button', {
+    class: 'btn pick-item',
+    type: 'button',
+    onclick: () => choose(p),
+    ...(i === 0 && { 'data-autofocus': true }),
+  }, p.name)));
+  pickList.addEventListener('keydown', e => {
+    const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const items = [...pickList.children];
+    items[(items.indexOf(document.activeElement) + step + items.length) % items.length].focus();
+  });
+
   const pickView = h('div', { class: 'form' },
     h('h2', { class: 'form-title' }, 'Apply progression'),
-    h('div', { class: 'pick-list' }, tab.progressions.map(p => h('button', {
-      class: 'btn pick-item',
-      type: 'button',
-      onclick: () => choose(p),
-    }, p.name))));
+    pickList);
 
   const modal = openModal({
     content: pickView,
@@ -158,6 +168,7 @@ function phaseAt(elapsed, length) {
 export function applyProgression(tab, part, at, progression, basic, times = 1) {
   const length = basic && tab.basics.find(b => b.id === basic.id)?.length;
   let cursor = at;
+  clearChords(tab, part, at, at + times * progression.steps.reduce((sum, step) => sum + step.dur, 0));
   for (let round = 0; round < times; round++) {
     for (const step of progression.steps) {
       const event = { at: cursor, dur: step.dur, chord: step.chord, basic: basic ? clone(basic) : null };
@@ -171,14 +182,14 @@ export function applyProgression(tab, part, at, progression, basic, times = 1) {
 
 /* ── One basic for every chord of a part ── */
 
-export function partBasicDialog({ tab, libraryBasics, part, onApply }) {
+export function partBasicDialog({ tab, libraryBasics, part, selected, onApply }) {
   if (!part.chords.length) {
     notice('No chords yet', 'Add chords to this part first.');
     return;
   }
   const picker = basicPicker({ own: () => tab.basics, library: libraryBasics }, '', []);
   const modal = formModal({
-    title: 'Basic for all chords',
+    title: selected ? 'Basic for selected chords' : 'Basic for all chords',
     submitLabel: 'Apply',
     body: h('div', { class: 'form-body' }, picker.el),
     onSubmit() {
@@ -191,14 +202,15 @@ export function partBasicDialog({ tab, libraryBasics, part, onApply }) {
   return modal;
 }
 
-export function applyPartBasic(tab, part, basic) {
-  for (const event of part.chords) setChordBasic(tab, part, event, basic ? clone(basic) : null);
+export function applyPartBasic(tab, part, basic, ats = null) {
+  const events = ats ? part.chords.filter(e => ats.some(at => Math.abs(at - e.at) < 1e-9)) : part.chords;
+  for (const event of events) setChordBasic(tab, part, event, basic ? clone(basic) : null);
 }
 
 /* ── Duplicate part to… ── */
 
 export function duplicatePartDialog({ tab, part, onApply }) {
-  const kind = select(PART_KINDS.map(k => ({ value: k, label: k })), part.kind, { 'data-autofocus': true, 'aria-label': 'Part type' });
+  const kind = select(PART_KINDS.map(k => ({ value: k, label: k })), part.kind, { 'aria-label': 'Part type' });
   const number = input({ type: 'number', min: 1, value: part.number ? part.number + 1 : '', 'aria-label': 'Part number' });
   const where = select([
     { value: 0, label: 'At the start' },
@@ -208,6 +220,7 @@ export function duplicatePartDialog({ tab, part, onApply }) {
   formModal({
     title: 'Duplicate part to',
     submitLabel: 'Duplicate',
+    focusSubmit: true,
     body: h('div', { class: 'form-body' },
       h('div', { class: 'field-pair' }, field('Type', kind), field('Number', number)),
       field('Position', where)),

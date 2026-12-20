@@ -1,15 +1,18 @@
-import { h } from './ui/dom.js';
+import { h, svg } from './ui/dom.js';
 import { DEFAULT_TUNING } from './model.js';
 import { arrangeTab } from './arrange.js';
-import { chordDiagram, diagramHeight } from './diagram.js';
+import { DIAGRAM_ANCHOR_PX, DIAGRAM_WIDTH_PX, chordDiagram, diagramHeight } from './diagram.js';
 import { ROW_PX, renderStaff } from './staff.js';
 
 const BEAT_PX = 24;
 const NOTE_GAP_PX = 16;
 const CHORD_GAP_PX = 56;
-const FIRST_CHORD_CENTER_PX = 22;
 const REPEAT_PAD_PX = 28;
 const BAR_PAD_PX = 14;
+const MELODY_ROW_PX = 42;
+const LYRIC_ROW_PX = 24;
+const MELODY_REPEAT_PX = 22;
+const REPEAT_SIGN_PX = 11;
 /* The system's opening line and TAB clef, with room for a time signature when one is shown */
 const LEAD_PX = 26;
 const LEAD_SIGNATURE_PX = 42;
@@ -59,6 +62,7 @@ function measureBar(bar) {
   const ordered = [...columns.values()].sort((a, b) => a.ratio - b.ratio);
   const lastLyric = [];
   let lastChord = null;
+  let firstChordX = null;
   let prev = { ratio: 0, x: 0 };
   for (const col of ordered) {
     let x = prev.x;
@@ -75,7 +79,10 @@ function measureBar(bar) {
       lyric.ref.dx = at - x;
       lastLyric[lyric.line] = { at, width: lyric.width };
     }
-    if (col.chord) lastChord = { x: col.ratio === 0 ? Math.max(x, FIRST_CHORD_CENTER_PX) : x };
+    if (col.chord) {
+      lastChord = { x };
+      firstChordX ??= x;
+    }
     prev = col;
   }
   const span = Math.ceil(Math.max(bar.beats * BEAT_PX, prev.x + Math.max(NOTE_GAP_PX, (1 - prev.ratio) * bar.beats * BEAT_PX)));
@@ -97,14 +104,31 @@ function measureBar(bar) {
     if (!line.length) continue;
     const first = line.reduce((a, b) => (b.ratio < a.ratio ? b : a));
     const last = line.reduce((a, b) => (b.ratio > a.ratio ? b : a));
-    padLeft = Math.max(padLeft, Math.ceil(textWidth(first.text) / 2) + LYRIC_EDGE_PX - Math.floor(bar.warp(first.ratio) * span + first.dx));
-    padRight = Math.max(padRight, Math.ceil(textWidth(last.text) / 2) + LYRIC_EDGE_PX - Math.floor((1 - bar.warp(last.ratio)) * span - last.dx));
+    const edgeLeft = LYRIC_EDGE_PX + (bar.signStart ? REPEAT_SIGN_PX : 0);
+    const edgeRight = LYRIC_EDGE_PX + (bar.signEnd ? REPEAT_SIGN_PX : 0);
+    padLeft = Math.max(padLeft, Math.ceil(textWidth(first.text) / 2) + edgeLeft - Math.floor(bar.warp(first.ratio) * span + first.dx));
+    padRight = Math.max(padRight, Math.ceil(textWidth(last.text) / 2) + edgeRight - Math.floor((1 - bar.warp(last.ratio)) * span - last.dx));
+  }
+  if (lastChord) {
+    padLeft = Math.max(padLeft, DIAGRAM_ANCHOR_PX - firstChordX);
+    padRight = Math.max(padRight, DIAGRAM_WIDTH_PX - DIAGRAM_ANCHOR_PX - (span - lastChord.x));
   }
   if (bar.repeatStart) padLeft = Math.max(padLeft, REPEAT_PAD_PX);
   if (bar.repeatEnd) padRight = Math.max(padRight, REPEAT_PAD_PX);
   bar.padLeft = padLeft;
   bar.padRight = padRight;
   bar.minWidth = span + padLeft + padRight;
+}
+
+/* The small signs mark where the words or melody repeat, so a repeat that carries neither gets none */
+function measureBars(bars) {
+  const sung = new Set(bars.filter(bar => bar.melody.length || bar.lyricLines.some(line => line.length)).map(bar => bar.repeatId));
+  for (const bar of bars) {
+    const shown = bar.repeatId !== undefined && sung.has(bar.repeatId);
+    bar.signStart = Boolean(bar.repeatStart && shown);
+    bar.signEnd = Boolean(bar.repeatEnd && shown);
+    measureBar(bar);
+  }
 }
 
 const leadWidth = bar => (bar.showSignature ? LEAD_SIGNATURE_PX : LEAD_PX);
@@ -135,7 +159,33 @@ const at = (className, values, ...children) => h('span', { class: className, sty
 
 const edgeClass = edge => (edge ? ` edge-${edge}` : '');
 
-function renderMelody(bar) {
+const spanOf = ({ bar, w }) => w - bar.padLeft - bar.padRight;
+
+/* A tie over a bar line is one arch drawn from the first bar, so it matches the ties inside a bar */
+function renderTies(item, next, joined) {
+  const { bar, w } = item;
+  return bar.melodyTies.filter(t => !joined.has(t)).map(t => {
+    const partner = t.edge === 'right' && next?.bar.melodyTies.find(u => u.edge === 'left');
+    if (!partner) return at(`jp-tie${edgeClass(t.edge)}`, { r1: bar.warp(t.r1), r2: bar.warp(t.r2) });
+    joined.add(partner);
+    const left = bar.padLeft + spanOf(item) * bar.warp(t.r1);
+    const right = next.bar.padLeft + spanOf(next) * next.bar.warp(partner.r2);
+    return h('span', { class: 'jp-tie', style: `left:${left}px;width:${w - left + right}px` });
+  });
+}
+
+/* The staff's repeat sign again, scaled to a row of text: a thick and a thin line, then two dots */
+function repeatSigns(bar, height, top) {
+  const dotRadius = Math.min(2, Math.max(1.2, height / 14));
+  const mark = `<svg width="11" height="${height}" viewBox="0 0 11 ${height}" fill="currentColor" aria-hidden="true">`
+    + `<rect x="0" width="2" height="${height}"/><rect x="3.5" width="1" height="${height}"/>`
+    + `<circle cx="8" cy="${height * 0.35}" r="${dotRadius}"/><circle cx="8" cy="${height * 0.65}" r="${dotRadius}"/></svg>`;
+  return [bar.signStart && 'start', bar.signEnd && 'end'].filter(Boolean)
+    .map(side => h('span', { class: `repeat-sign ${side}`, style: `top:${top}px` }, svg(mark)));
+}
+
+function renderMelody(item, next, joined) {
+  const { bar } = item;
   const w = bar.warp;
   return h('div', { class: 'bar-melody' },
     bar.melody.map(m => at('jp', { r: w(m.ratio), lines: m.lines },
@@ -143,9 +193,10 @@ function renderMelody(bar) {
       m.acc !== 0 && h('span', { class: 'jp-acc' }, m.acc > 0 ? '♯' : '♭'),
       Array.from({ length: Math.abs(m.octave) }, (_, k) => at(`jp-oct ${m.octave > 0 ? 'up' : 'down'}`, { k })),
       m.dot && h('span', { class: 'jp-aug' }))),
-    bar.melodyTies.map(t => at(`jp-tie${edgeClass(t.edge)}`, { r1: w(t.r1), r2: w(t.r2) })),
+    renderTies(item, next, joined),
     bar.dashes.map(d => at('jp-dash', { r: w(d.ratio) })),
-    bar.underlines.map(u => at('jp-line', { r1: w(u.r1), r2: w(u.r2), lvl: u.level })));
+    bar.underlines.map(u => at('jp-line', { r1: w(u.r1), r2: w(u.r2), lvl: u.level })),
+    repeatSigns(bar, MELODY_REPEAT_PX, (MELODY_ROW_PX - MELODY_REPEAT_PX) / 2));
 }
 
 function renderVolta({ number, first, last }) {
@@ -153,22 +204,23 @@ function renderVolta({ number, first, last }) {
   return h('div', { class: classes.filter(Boolean).join(' ') }, first && h('span', { class: 'volta-label' }, `${number}.`));
 }
 
-function renderLyricLines(count, bar) {
+function renderLyricLines(count, bar, signs = []) {
   return Array.from({ length: count }, (_, k) =>
-    h('div', { class: 'bar-lyrics' }, (bar?.lyricLines[k] ?? []).map(l => at('lyric', { r: bar.warp(l.ratio), dx: `${l.dx}px` }, l.text))));
+    h('div', { class: 'bar-lyrics' }, k === 0 && signs, (bar?.lyricLines[k] ?? []).map(l => at('lyric', { r: bar.warp(l.ratio), dx: `${l.dx}px` }, l.text))));
 }
 
-function renderBar({ bar, w }, rows) {
-  return h('div', { class: 'tab-bar', style: `width:${w}px;--pad-l:${bar.padLeft}px;--pad-r:${bar.padRight}px` },
+function renderBar(item, rows, next, joined) {
+  const { bar, w } = item;
+  return h('div', { class: 'tab-bar', 'data-part': bar.partId, 'data-at': bar.partAt, style: `width:${w}px;--pad-l:${bar.padLeft}px;--pad-r:${bar.padRight}px` },
     h('div', { class: 'bar-diagrams' },
       bar.volta && renderVolta(bar.volta),
-      bar.chords.map(c => at(`diagram-box${c.ratio === 0 ? ' first' : ''}`, { r: bar.warp(c.ratio) },
+      bar.chords.map(c => at('diagram-box', { r: bar.warp(c.ratio) },
         h('span', { class: 'diagram-name' }, c.chord.name),
         chordDiagram(c.chord)))),
     h('div', { class: 'bar-body' },
       h('div', { class: 'bar-staff' }),
-      rows.melody && renderMelody(bar),
-      renderLyricLines(rows.lyrics, bar)));
+      rows.melody && renderMelody(item, next, joined),
+      renderLyricLines(rows.lyrics, bar, !rows.melody && rows.lyrics ? repeatSigns(bar, rows.lyrics * LYRIC_ROW_PX, 0) : [])));
 }
 
 function renderLead(rows, width) {
@@ -207,16 +259,17 @@ function renderSystem(bars, isLast, width) {
   const lead = leadWidth(first);
   const placed = placeBars(bars, lead, width, !isLast);
   const end = placed.at(-1);
+  const joined = new Set();
   return h('div', { class: classes.filter(Boolean).join(' '), style: `--diagrams-h:${diagramsHeight}px` },
     renderStaff({ width: end.x + end.w, lead: { signature: first.showSignature ? first.signature : null }, bars: placed }),
     renderLead(rows, lead),
-    placed.map(item => renderBar(item, rows)));
+    placed.map((item, i) => renderBar(item, rows, placed[i + 1], joined)));
 }
 
 /* Bars laid out on their own at a fixed width, for pages that place them themselves */
 export function renderBarSystems(bars, width, fontHost) {
   lyricFont = getComputedStyle(fontHost).fontFamily;
-  bars.forEach(measureBar);
+  measureBars(bars);
   return breakRows(bars, width).map(row => renderSystem(row, false, width));
 }
 
@@ -248,30 +301,64 @@ function renderHead(tab) {
     lines.length > 0 && h('div', { class: 'tab-meta' }, lines.map(text => h('div', {}, text))));
 }
 
-export function mountTab(container, tab) {
+/*
+ * `fitHeight` gives the height a repeat may take on screen; longer ones are written out in full there, never in print.
+ * `onBarClick` and the returned `onBarClick(handler)` receive { partId, at, bar, el } for a click on a measure:
+ * the part and beat it came from, its arranged bar and its element.
+ */
+export function mountTab(container, tab, { onBarClick, fitHeight } = {}) {
   const style = `--row:${ROW_PX}px`;
   const screen = h('article', { class: 'tab tab-screen', style }, h('div', { class: 'tab-fit' }));
   const sheet = h('article', { class: 'tab tab-print', style }, h('div', { class: 'tab-fit' }));
   container.append(screen, sheet);
-
-  let bars = [];
-  const arrange = expanded => {
-    bars = arrangeTab(tab, expanded);
-    bars.forEach((bar, i) => {
-      bar.showSignature = i === 0 || bars[i - 1].signature.join() !== bar.signature.join();
-    });
+  const barHandlers = new Set();
+  const listenForBars = handler => {
+    barHandlers.add(handler);
+    return () => barHandlers.delete(handler);
   };
-  arrange(new Set());
+  screen.addEventListener('click', e => {
+    const el = e.target.closest('.tab-bar[data-part]');
+    if (!el) return;
+    const bar = bars[[...screen.querySelectorAll('.tab-bar')].indexOf(el)];
+    barHandlers.forEach(handler => handler({ partId: el.dataset.part, at: Number(el.dataset.at), bar, el, event: e }));
+  });
+  if (onBarClick) {
+    screen.classList.add('clickable');
+    listenForBars(onBarClick);
+  }
+
+  const arrange = maxRepeat => {
+    const list = arrangeTab(tab, maxRepeat);
+    list.forEach((bar, i) => {
+      bar.showSignature = i === 0 || list[i - 1].signature.join() !== bar.signature.join();
+    });
+    return list;
+  };
+  let bars = arrange(Infinity);
+  const printBars = arrange(Infinity);
 
   /* Bars are laid out at a width of their own, then scaled to the space available */
-  const fitTo = space => {
+  const fitTo = (space, list) => {
     const width = Math.max(space, MIN_LAYOUT_PX);
-    return { width, zoom: space / width, rows: breakRows(bars, width) };
+    return { width, zoom: space / width, rows: breakRows(list, width) };
   };
   const screenFit = () => {
-    bars.forEach(measureBar);
-    return fitTo(screen.clientWidth || FALLBACK_WIDTH);
+    measureBars(bars);
+    return fitTo(screen.clientWidth || FALLBACK_WIDTH, bars);
   };
+
+  /* The size in bars and the height on screen of the tallest repeat */
+  function tallestRepeat() {
+    const spans = new Map();
+    screen.querySelectorAll('.tab-bar').forEach((el, i) => {
+      const id = bars[i].repeatId;
+      if (id === undefined) return;
+      const rect = el.closest('.tab-system').getBoundingClientRect();
+      const span = spans.get(id) ?? { size: 0, top: Infinity, bottom: -Infinity };
+      spans.set(id, { size: span.size + 1, top: Math.min(span.top, rect.top), bottom: Math.max(span.bottom, rect.bottom) });
+    });
+    return [...spans.values()].map(s => ({ size: s.size, height: s.bottom - s.top })).sort((a, b) => b.height - a.height)[0];
+  }
 
   const paint = (fit, { width, zoom, rows }) => {
     fit.style.cssText = `width:${width}px;zoom:${zoom}`;
@@ -311,15 +398,30 @@ export function mountTab(container, tab) {
     drawn = { width: fit.width, key: keyOf(fit.rows) };
     paint(screen.firstChild, fit);
   };
+
+  /* Repeats that would not fit on the screen are shortened, and written out in full if they cannot be */
+  function settle() {
+    let cap = Infinity;
+    for (let attempt = 0; ; attempt++) {
+      bars = arrange(cap);
+      paintScreen(screenFit());
+      const limit = fitHeight?.();
+      const tall = limit ? tallestRepeat() : null;
+      if (!tall || tall.height <= limit) return;
+      cap = attempt >= 3 ? 0 : Math.min(tall.size - 1, Math.floor(tall.size * limit / tall.height));
+    }
+  }
+
   function draw() {
     lyricFont = getComputedStyle(screen).fontFamily;
-    paintScreen(screenFit());
-    paintSheet({ ...fitTo(PRINT_WIDTH_PX / PRINT_ZOOM), zoom: PRINT_ZOOM });
+    settle();
+    measureBars(printBars);
+    paintSheet({ ...fitTo(PRINT_WIDTH_PX / PRINT_ZOOM, printBars), zoom: PRINT_ZOOM });
   }
 
   const observer = new ResizeObserver(() => {
     const fit = screenFit();
-    if (fit.width !== drawn.width || keyOf(fit.rows) !== drawn.key) paintScreen(fit);
+    if (fit.width !== drawn.width || keyOf(fit.rows) !== drawn.key) settle();
     else screen.firstChild.style.cssText = `width:${fit.width}px;zoom:${fit.zoom}`;
   });
   observer.observe(screen);
@@ -328,10 +430,7 @@ export function mountTab(container, tab) {
   return {
     screen,
     bars: () => bars,
-    setExpanded(expanded) {
-      arrange(expanded);
-      draw();
-    },
+    onBarClick: listenForBars,
     destroy() {
       observer.disconnect();
       screen.remove();

@@ -18,7 +18,7 @@
 .tab-meta { margin-top: 20px; text-align: left; font-size: 0.95rem; line-height: 26px; }
 
 /* ── System ── */
-.tab-system { --volta-h: 0px; position: relative; display: flex; margin-bottom: 20px; overflow-x: auto; scrollbar-width: none; break-inside: avoid; }
+.tab-system { --volta-h: 0px; position: relative; display: flex; margin-bottom: 20px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; break-inside: avoid; }
 .tab-system::-webkit-scrollbar { display: none; }
 .tab-system.has-volta { --volta-h: 18px; }
 .tab-lead { flex: none; }
@@ -33,6 +33,9 @@
 }
 .bar-melody { position: relative; height: 42px; }
 .bar-lyrics { position: relative; height: 24px; }
+
+.repeat-sign { position: absolute; left: 0; display: block; line-height: 0; color: var(--ink); }
+.repeat-sign.end { left: auto; right: 0; transform: scaleX(-1); }
 
 .lead-body { border-left: 1px solid var(--ink); }
 .tab-bar .bar-melody { border-right: 1px solid var(--ink); }
@@ -55,9 +58,8 @@
   flex-direction: column;
   align-items: center;
   gap: 1px;
-  transform: translateX(-50%);
+  transform: translateX(-16px);
 }
-.diagram-box.first { left: 0px; transform: none; }
 .tab-system.has-top-arcs .diagram-box { bottom: 5px; }
 .tab-system.has-tuplets .bar-staff { margin-bottom: 34px; }
 .diagram-name { font-size: 0.75rem; font-weight: 600; line-height: 12px; }
@@ -200,3 +202,15 @@
   .tab-print .tab-title { font-size: 2.25rem; }
   .tab-system { overflow: visible; }
 }
+
+.tab-screen.clickable .tab-bar { cursor: pointer; }
+.staff-svg .soft-line { stroke: var(--soft-ink); }
+
+/* The line being played; others can be clicked to carry on from there. The tint is its own rounded layer, as rounding the scroller itself would clip the corner signs */
+.tab-system { isolation: isolate; }
+.tab-system::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: var(--radius); pointer-events: none; transition: background-color 0.3s; }
+.tab-screen.autoscrollable .tab-bar { cursor: pointer; }
+.tab-screen.autoscrollable .tab-system:hover::before { background-color: color-mix(in srgb, var(--accent) 18%, transparent); }
+.tab-screen.autoscrolling .tab-system.playing::before { background-color: color-mix(in srgb, var(--accent) 28%, transparent); }
+.tab-screen.pointer-idle .tab-system:not(.playing)::before { background-color: transparent; transition-duration: 2s; }
+.btn.autoscroll-btn { background-color: color-mix(in srgb, var(--accent) 18%, var(--bg)); }

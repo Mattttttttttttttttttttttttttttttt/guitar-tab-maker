@@ -8,7 +8,7 @@ const isThird = dur => Math.abs(dur - THIRD) < EPS;
 const LINK_LABELS = { hammer: 'H', pull: 'P', slide: 'S' };
 const SUFFIXES = { bend: '↑', vibrato: '~' };
 /* Held strums draw their dashes in the gap between the third and fourth strings */
-const STRUM_HOLD_ROW = 2.5;
+const CENTRE_HOLD_ROW = 2.5;
 
 const key = (string, at) => `${string}@${at}`;
 
@@ -191,7 +191,8 @@ function layoutResolved({ signature, count, notes, techniques, rests, chordMarks
   for (const { at, origin } of dashes) {
     const spot = spotOf(at);
     const { marks, strums } = marksAt(origin);
-    const rows = [...marks.map(m => m.string), ...(strums.length ? [STRUM_HOLD_ROW] : [])];
+    const strings = [...new Set(marks.map(m => m.string))];
+    const rows = strings.length + strums.length > 1 ? [CENTRE_HOLD_ROW] : strings.length ? strings : [CENTRE_HOLD_ROW];
     if (spot) rows.forEach(row => bars[spot.bar].holds.push({ ratio: spot.ratio, row }));
   }
 
@@ -223,8 +224,10 @@ function layoutResolved({ signature, count, notes, techniques, rests, chordMarks
       .sort((x, y) => x.t - y.t)
       .map((item, i, list) => {
         const next = list[i + 1]?.t ?? (b + 1) * beats;
+        const quarters = Math.min(item.dur, next - item.t) * 4 / denominator;
         return {
           t: item.t,
+          dotted: !item.third && [1.5, 3].some(length => Math.abs(quarters - length) < EPS),
           ratio: (item.t - b * beats) / beats,
           flags: item.third ? flagsFor(notated(sounding.get(item.origin))) : flagsFor(Math.min(item.dur, next - item.t) * 4 / denominator),
           triple: tripleOf.get(item.origin),
@@ -238,7 +241,7 @@ function layoutResolved({ signature, count, notes, techniques, rests, chordMarks
       if (last) bar.tuplets.push({ r1: first.ratio, r2: last.ratio });
     }
     /* Rests of a quarter or longer stand alone; shorter ones keep a stem to carry beams */
-    items.filter(item => !item.bare).forEach(item => bar.stems.push({ ratio: item.ratio, rows: item.rows }));
+    items.filter(item => !item.bare).forEach(item => bar.stems.push({ ratio: item.ratio, rows: item.rows, dotted: item.dotted }));
 
     let i = 0;
     while (i < items.length) {
@@ -362,6 +365,7 @@ export function layoutPart(tab, part) {
 /* A basic drawn as one bar, with a line for each lane instead of each string */
 export function layoutBasic(basic) {
   const notes = basic.events.flatMap(event => {
+    if (event.kind === 'rest') return [];
     if (event.kind === 'pluck') return [{
       at: event.at, dur: event.dur, string: event.lane + 1,
       ...(event.fret != null && { fret: event.fret, explicit: true }),
@@ -386,6 +390,6 @@ export function layoutBasic(basic) {
     }];
   });
   const signature = [basic.length, 4];
-  const [bar] = layoutResolved({ signature, count: 1, notes, techniques, rests: [], chordMarks: [], melody: [], lyrics: [] }).bars;
+  const [bar] = layoutResolved({ signature, count: 1, notes, techniques, rests: basic.events.filter(event => event.kind === 'rest'), chordMarks: [], melody: [], lyrics: [] }).bars;
   return { ...bar, beats: basic.length, signature };
 }

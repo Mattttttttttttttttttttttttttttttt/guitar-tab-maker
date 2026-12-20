@@ -17,6 +17,7 @@ const MOVING = [
   ['Ctrl Z, Ctrl Shift Z', 'Undo, redo'],
 ];
 
+const PROGRESSION_HERE = ['P', 'Apply a progression at the cursor (not in the lyrics tool, where P types a word)'];
 const CHORD_HERE = ['C', 'Chord here: add or edit the chord at the cursor (not in the lyrics tool, where C types a word)'];
 
 const HELP = {
@@ -37,7 +38,7 @@ const HELP = {
       ['Space', 'The root string of the current chord'],
       ['X', 'A note on the selected string at the cursor (Shift: a full beat)'],
       ['Shift with a note key', 'Full beat instead of the step'],
-      ['0 – 9', 'Type the fret for the selected string; two digits in a row make frets up to 24'],
+      ['0 – 9', 'Type the fret for the selected string; two digits in a row make frets up to 24 (Shift: a full beat)'],
       ['-', 'Hold the previous note for one more step, pushing back whatever follows it. With a selection only the selected notes are held; without one, a lone previous note is held on any string, and among several only the one on the cursor’s string'],
       ['Shift -', 'Hold the previous note for a full beat'],
       ['V', 'Down strum across the strings of the current chord (Shift: a full beat)'],
@@ -111,9 +112,10 @@ HELP.basic = {
     ['O I J N B', 'A note on lanes 1 to 5 at the cursor. Hold several and release together to play them as one'],
     ['Space, X', 'A note on the selected lane at the cursor (Shift: a full beat)'],
     ['Shift with a note key', 'Full beat instead of the step'],
-    ['0 – 9 on a lane labeled 1–6 or R', 'Set a fixed fret for the note at the cursor; type two digits quickly for frets up to 24'],
+    ['0 – 9 on a lane labeled 1–6 or R', 'Set a fixed fret for the note at the cursor; type two digits quickly for frets up to 24 (Shift: a full beat)'],
     ['V', 'Down strum from the first lane to the last (Shift: a full beat)'],
     ['R', 'Up strum from the last lane to the first (Shift: a full beat)'],
+    ['Q', 'Rest across every lane for one step (Shift: a full beat)'],
     ['S', 'Switch new strums between harsh and soft'],
     ['E', 'Arpeggio up from the last lane to the first (Shift: a full beat)'],
     ['T', 'Arpeggio down from the first lane to the last (Shift: a full beat)'],
@@ -140,6 +142,6 @@ export function showToolHelp(tool) {
       h('h3', { class: 'help-heading' }, 'In this tool'),
       list(keys),
       h('h3', { class: 'help-heading' }, 'Everywhere'),
-      list(tool === 'basic' || tool === 'lyrics' ? MOVING : [...MOVING, CHORD_HERE])),
+      list(tool === 'basic' || tool === 'lyrics' ? MOVING : [...MOVING, CHORD_HERE, PROGRESSION_HERE])),
   });
 }

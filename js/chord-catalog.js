@@ -1,6 +1,6 @@
 import { compareChords } from './model.js';
 
-/* Built-in chords for searching: twelve roots, eight kinds, and G/F# */
+/* Built-in chords for searching: twelve roots, eight kinds, Cadd9 and G/F# */
 
 const ROOTS = [
   { name: 'C', semitone: 0 },
@@ -65,6 +65,9 @@ function build() {
         frets,
         root: frets.findLastIndex(f => f != null) + 1,
       });
+    }
+    if (root.name === 'C') {
+      chords.push({ id: 'chord-cadd9', name: 'Cadd9', frets: parse('x32030'), root: 5 });
     }
     if (root.name === 'G') {
       chords.push({ id: 'chord-g-over-fs', name: 'G/F#', frets: parse('2x0003'), root: 6 });

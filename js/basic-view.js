@@ -123,8 +123,13 @@ function fitRows(line, available, fonts) {
   const times = [...new Set([...line.chords, ...line.lyrics].map(item => item.at))].sort((a, b) => a - b);
   if (width * MIN_ZOOM <= available || times.length < 2) return [line];
   const cut = times[Math.ceil(times.length / 2)];
+  const tabOf = (keep, offset) => {
+    const kept = line.tab?.filter(item => keep(item.at)).map(item => ({ ...item, at: item.at - offset }));
+    return kept?.length ? kept : null;
+  };
   const half = (keep, offset, beats) => ({
     beats,
+    tab: tabOf(keep, offset),
     chords: line.chords.filter(item => keep(item.at)).map(item => ({ ...item, at: item.at - offset })),
     lyrics: line.lyrics.filter(item => keep(item.at)).map(item => ({ ...item, at: item.at - offset })),
   });
@@ -143,17 +148,22 @@ function renderWords(line, available, fonts) {
     line.lyrics.length > 0 && h('div', { class: 'bs-lyrics' }, placed.filter(c => c.lyric).map(c => h('span', { class: 'bs-lyric', style: `left:${c.x}px` }, c.lyric.text))));
 }
 
+/* Only the bars that override the basic are written, each above the words it sits over */
+function renderTab(row, available, host) {
+  const bars = row.tab.map(item => item.bar);
+  const share = Math.min(1, bars.length / Math.max(1, Math.round(row.beats / bars[0].beats)));
+  const space = available * share;
+  const layoutWidth = Math.max(BAR_LAYOUT_PX, space / TAB_SCALE);
+  return h('div', { class: 'tab bs-tab', style: `--row:${ROW_PX}px` },
+    h('div', { class: 'tab-fit', style: `width:${layoutWidth}px;zoom:${space / layoutWidth}` }, renderBarSystems(bars, layoutWidth, host)));
+}
+
 function renderLine(line, available, fonts, host) {
-  const children = [];
-  if (line.tab) {
-    const layoutWidth = Math.max(BAR_LAYOUT_PX, available / TAB_SCALE);
-    children.push(h('div', { class: 'tab bs-tab', style: `--row:${ROW_PX}px` },
-      h('div', { class: 'tab-fit', style: `width:${layoutWidth}px;zoom:${available / layoutWidth}` }, renderBarSystems(line.tab, layoutWidth, host))));
-  }
-  if (line.chords.length || line.lyrics.length) {
-    children.push(...fitRows(line, available, fonts).map(row => renderWords(row, available, fonts)));
-  }
-  return h('div', { class: 'bs-line' }, children);
+  const rows = line.chords.length || line.lyrics.length ? fitRows(line, available, fonts) : [line];
+  return h('div', { class: 'bs-line' }, rows.map(row => [
+    row.tab && renderTab(row, available, host),
+    (row.chords.length > 0 || row.lyrics.length > 0) && renderWords(row, available, fonts),
+  ]));
 }
 
 function renderPart(part, available, fonts, host) {

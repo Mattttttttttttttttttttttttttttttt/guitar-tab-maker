@@ -27,6 +27,9 @@ const rowY = row => row * ROW_PX + 0.5;
 const n = value => Math.round(value * 1000) / 1000;
 const rect = (x, y, w, h) => `M${n(x)} ${n(y)}h${n(w)}v${n(h)}h${n(-w)}z`;
 const poly = points => `M${points.map(([x, y]) => `${n(x)} ${n(y)}`).join('L')}z`;
+const STEM_DOT_DX_PX = 4.5;
+const STEM_DOT_DY_PX = 4;
+
 const dot = (x, y, r) => `M${n(x - r)} ${n(y)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`;
 const escape = text => String(text).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
 
@@ -120,8 +123,13 @@ export function renderStaff({ width, lead, bars, rows: staffRows = STAFF_ROWS, c
   const STAFF_H = staffHeight(staffRows);
   const STEM_BOTTOM = stemBottom(staffRows);
   const layers = {
-    beamSoft: [], beamInk: [], stemSoft: [], stemInk: [], arcs: [], labels: [], rests: [], restDots: [],
+    beamSoft: [], beamInk: [], stemSoft: [], stemInk: [], arcs: [], arcsSoft: [], labels: [], rests: [], dots: [],
     holds: [], tuplets: [], strumInk: [], strumDim: [], waves: [], crosses: [], frets: [], lines: [], text: [],
+  };
+  const drawArc = ({ x1, x2, row, edge, label, soft }) => {
+    const shape = arc(x1, x2, row, edge);
+    (soft ? layers.arcsSoft : layers.arcs).push(shape.d);
+    if (label) layers.labels.push(`<text class="arc-label" x="${n((x1 + x2) / 2)}" y="${n(shape.top - 2)}">${escape(label)}</text>`);
   };
   const strings = Array.from({ length: staffRows + 1 }, (_, i) => `M0 ${rowY(i)}H${width}`).join('');
 
@@ -130,7 +138,8 @@ export function renderStaff({ width, lead, bars, rows: staffRows = STAFF_ROWS, c
   const signText = (signature, x) => signature.map((value, i) => `<text class="sig" x="${x}" y="${n(rowY(LEVEL_ROWS.signature[i]))}">${value}</text>`);
   if (lead.signature) layers.text.push(...signText(lead.signature, LEAD_SIGNATURE_X_PX));
 
-  for (const { bar, x, w, signature } of bars) {
+  const pendingArcs = [];
+  for (const [index, { bar, x, w, signature }] of bars.entries()) {
     const span = w - bar.padLeft - bar.padRight;
     const px = ratio => x + bar.padLeft + span * bar.warp(ratio);
 
@@ -148,17 +157,14 @@ export function renderStaff({ width, lead, bars, rows: staffRows = STAFF_ROWS, c
     for (const stem of bar.stems) {
       const target = isSoftStem(bar, stem.ratio) ? layers.stemSoft : layers.stemInk;
       for (const [from, to] of stemSpans(stem.rows, staffRows)) target.push(rect(px(stem.ratio) - 0.5, from, 1, to - from));
+      if (stem.dotted) layers.dots.push(dot(px(stem.ratio) + STEM_DOT_DX_PX, STEM_BOTTOM - STEM_DOT_DY_PX, 1.5));
     }
 
     for (const { r1, r2 } of bar.tuplets) layers.tuplets.push(`<text class="tuplet" x="${n((px(r1) + px(r2)) / 2)}" y="${STEM_BOTTOM + TUPLET_OFFSET_PX}">3</text>`);
 
     const addArc = (r1, r2, edge, row, label) => {
-      const shape = arc(edge === 'left' ? x : px(r1), edge === 'right' ? x + w : px(r2), row, edge);
-      layers.arcs.push(shape.d);
-      if (label) {
-        const mid = ((edge === 'left' ? x : px(r1)) + (edge === 'right' ? x + w : px(r2))) / 2;
-        layers.labels.push(`<text class="arc-label" x="${n(mid)}" y="${n(shape.top - 2)}">${escape(label)}</text>`);
-      }
+      const soft = isSoftStem(bar, edge === 'left' ? r2 : r1);
+      pendingArcs.push({ index, row, label, soft, edge, x1: edge === 'left' ? x : px(r1), x2: edge === 'right' ? x + w : px(r2) });
     };
     bar.arcs.forEach(a => addArc(a.r1, a.r2, a.edge, a.string, a.label));
     bar.rhythmTies.forEach(t => addArc(t.r1, t.r2, t.edge, t.row));
@@ -166,7 +172,7 @@ export function renderStaff({ width, lead, bars, rows: staffRows = STAFF_ROWS, c
     for (const rest of bar.rests) {
       const shape = restShape(rest, px(rest.ratio));
       layers.rests.push(shape.glyphTag);
-      if (shape.dotPath) layers.restDots.push(shape.dotPath);
+      if (shape.dotPath) layers.dots.push(shape.dotPath);
     }
     for (const hold of bar.holds) layers.holds.push(`M${n(px(hold.ratio) - HOLD_PX / 2)} ${n(rowY(hold.row))}h${HOLD_PX}`);
 
@@ -201,13 +207,28 @@ export function renderStaff({ width, lead, bars, rows: staffRows = STAFF_ROWS, c
     if (signature) layers.text.push(...signText(signature, x + BAR_SIGNATURE_X_PX));
   }
 
+  /* A slur over a bar line is one arch; only a slur cut by a line break keeps its half */
+  const used = new Set();
+  pendingArcs.forEach((a, i) => {
+    if (used.has(i) || a.edge === 'left') return;
+    if (a.edge === 'right') {
+      const j = pendingArcs.findIndex((b, k) => !used.has(k) && b.edge === 'left' && b.index === a.index + 1 && b.row === a.row);
+      if (j >= 0) {
+        used.add(j);
+        a = { ...a, edge: undefined, x2: pendingArcs[j].x2 };
+      }
+    }
+    drawArc(a);
+  });
+  pendingArcs.forEach((a, i) => { if (!used.has(i) && a.edge === 'left') drawArc(a); });
+
   const fill = (cls, list) => (list.length ? `<path class="${cls}" d="${list.join('')}"/>` : '');
   const markup = [
     `<path class="string" d="${strings}"/>`,
     fill('soft', layers.beamSoft), fill('ink', layers.beamInk),
     fill('soft', layers.stemSoft), fill('ink', layers.stemInk),
-    fill('line', layers.arcs), ...layers.labels,
-    ...layers.rests, fill('ink', layers.restDots),
+    fill('line', layers.arcs), fill('line soft-line', layers.arcsSoft), ...layers.labels,
+    ...layers.rests, fill('ink', layers.dots),
     fill('hold', layers.holds),
     fill('ink', layers.strumInk), fill('dim', layers.strumDim), ...layers.waves,
     fill('line cross', layers.crosses),

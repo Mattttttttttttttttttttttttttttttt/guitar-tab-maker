@@ -100,7 +100,10 @@ export function buildPartCard(ctx, partId) {
     small('Duplicate to', () => duplicatePartDialog({
       tab: store.tab,
       part: part(),
-      onApply: (copy, at) => store.commit(tab => { tab.parts.splice(at, 0, copy); }),
+      onApply: (copy, at) => {
+        store.commit(tab => { tab.parts.splice(at, 0, copy); });
+        queueMicrotask(() => ctx.showPart(copy.id, 0));
+      },
     }), { 'data-focus-key': key('duplicate') }),
     small('Delete', () => confirmModal({
       title: `Delete ${partLabel(part())}?`,
@@ -147,15 +150,24 @@ export function buildPartCard(ctx, partId) {
     });
   }
 
+  const selectedChords = () => {
+    const items = cursor.selection?.items;
+    return items?.length && items.every(item => item.slot === 'chord') ? items.map(item => item.at) : null;
+  };
+
+  const basicButton = small('Basic for all', () => openPartBasic(), { 'data-focus-key': key('part-basic') });
+
   function openPartBasic() {
+    const ats = selectedChords();
     partBasicDialog({
       tab: store.tab,
       libraryBasics: ctx.libraryBasics,
       part: part(),
+      selected: Boolean(ats),
       onApply: ({ basic, pull }) => {
         const write = (p, tab) => {
           if (pull) ops.pullBasic(tab, pull);
-          applyPartBasic(tab, p, basic);
+          applyPartBasic(tab, p, basic, ats);
         };
         if (pull) store.commit(tab => write(tab.parts.find(p => p.id === partId), tab));
         else edit(write);
@@ -175,13 +187,15 @@ export function buildPartCard(ctx, partId) {
       const live = registry.get(partId);
       if (live && live.refresh !== editor.refresh) live.refresh();
     },
+    onRefresh: () => { basicButton.textContent = selectedChords() ? 'Basic for selected' : 'Basic for all'; },
     help: showToolHelp,
     openChord,
+    openProgression,
     layers: api => partLayers(api, { tab: () => store.tab, part, openChord, openProgression }),
     extras: [
       small('Chord here', openChord, { 'data-focus-key': key('chord'), title: 'Chord here (C)' }),
-      small('Progression', openProgression, { 'data-focus-key': key('progression') }),
-      small('Basic for all', openPartBasic, { 'data-focus-key': key('part-basic') }),
+      small('Progression', openProgression, { 'data-focus-key': key('progression'), title: 'Progression (P)' }),
+      basicButton,
     ],
   });
 

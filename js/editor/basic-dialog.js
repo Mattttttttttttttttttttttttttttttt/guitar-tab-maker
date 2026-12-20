@@ -1,4 +1,4 @@
-import { h, icon } from '../ui/dom.js';
+import { focusAll, h, icon } from '../ui/dom.js';
 import { field, iconButton, input } from '../ui/forms.js';
 import { codeInput } from '../ui/code-input.js';
 import { openModal } from '../ui/modal.js';
@@ -155,7 +155,7 @@ export function basicDialog({ basic, title, beats = DEFAULT_LENGTH, onSave }) {
         e.preventDefault();
         const step = e.key === 'ArrowUp' ? -1 : 1;
         if (e.ctrlKey || e.metaKey) shiftLane(index, index + step);
-        else laneInput(index + step)?.focus();
+        else focusAll(laneInput(index + step));
       }
     });
 

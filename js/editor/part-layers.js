@@ -32,9 +32,11 @@ export function partLayers(api, ctx) {
   const stringRow = () => Number(cursor.row.slice(1));
 
   /* Selection of a list of events that each start at a time */
-  const timed = (key, row, width = event => event.dur) => ({
+  const timed = (key, row, width = event => event.dur, stretches = true) => ({
+    stretches,
     items: () => part()[key].map(event => ({ slot: row, at: event.at, dur: width(event), rows: [row] })),
     move: (items, delta) => p => ops.moveTimed(p, key, items, delta),
+    scale: (items, anchor, factor) => p => ops.scaleTimed(p, key, items, anchor, factor, stretches),
     remove: items => p => ops.removeTimed(p, key, items),
     copy: item => ops.copyTimed(part(), key, item),
     paste: (entries, replaced) => p => ops.pasteTimed(p, key, entries, replaced),
@@ -57,7 +59,7 @@ export function partLayers(api, ctx) {
       }
     },
     ...timed('chords', 'chord'),
-    snap: (row, at) => ops.chordEventAt(part(), at)?.at ?? at,
+    snap: (row, at) => ops.chordEventAt(part(), at)?.at,
     dblclick: () => ctx.openChord(),
     key(e, key) {
       if (key === 'Enter' || key === 'x') {
@@ -86,7 +88,7 @@ export function partLayers(api, ctx) {
   const strumCovering = at => part().notes.find(n => n.strum && n.at <= at + 1e-9 && at < n.at + n.dur - 1e-9) ?? null;
 
   /* Two digits typed in quick succession make one fret. The card is rebuilt after every edit, so the digits are remembered in the cursor */
-  function typeFret(digit) {
+  function typeFret(digit, wide) {
     const now = Date.now();
     const string = stringRow();
     const typing = api.state('fret', { at: -1, string: 0, text: '', time: 0 });
@@ -97,12 +99,13 @@ export function partLayers(api, ctx) {
 
     const fret = Number(text);
     const { at } = cursor;
-    const dur = api.clampDur(prefs.dur);
+    const dur = api.clampDur(wide ? 1 : prefs.dur);
     edit((p, t) => {
       const target = p.notes.find(n => n.at === at && ops.stringOf(t, p, n) === string);
-      if (target) {
+      if (target && !wide) {
         target.fret = fret;
       } else {
+        p.notes = p.notes.filter(n => n !== target);
         ops.putNote(t, p, { at, dur, string, fret });
       }
     });
@@ -148,10 +151,11 @@ export function partLayers(api, ctx) {
       });
     },
     move: (items, delta, together) => (p, t) => ops.moveItems(t, p, items, delta, !together.includes('chords')),
+    scale: (items, anchor, factor, together) => (p, t) => ops.scaleItems(t, p, items, anchor, factor, !together.includes('chords')),
     remove: items => (p, t) => ops.removeItems(t, p, items),
     copy: item => ops.copyItem(tab(), part(), item),
     paste: (entries, replaced) => (p, t) => ops.pasteItems(t, p, entries, replaced),
-    snap: (row, at) => (noteCovering(Number(row.slice(1)), at) ?? strumCovering(at))?.at ?? at,
+    snap: (row, at) => (noteCovering(Number(row.slice(1)), at) ?? strumCovering(at))?.at,
     noteToken: key => STRING_KEYS[key],
     commit(tokens, at, dur) {
       edit((p, t) => { for (const string of tokens) ops.putNote(t, p, { at, dur, string }); });
@@ -176,13 +180,15 @@ export function partLayers(api, ctx) {
         const string = stringRow();
         edit((p, t) => ops.putNote(t, p, { at, dur, string }));
         api.advance(dur);
-      } else if (digitOf(e) != null && !e.shiftKey) {
+      } else if (digitOf(e) != null) {
         e.preventDefault();
-        if (!e.repeat) typeFret(digitOf(e));
+        if (!e.repeat) typeFret(digitOf(e), e.shiftKey);
       } else if (key === '-' || key === '_') {
         e.preventDefault();
         const by = e.shiftKey ? 1 : prefs.dur;
-        edit((p, t) => ops.extendNotes(t, p, at, by, api.length(), { selected: cursor.selection?.items, string: stringRow() }));
+        const options = { selected: cursor.selection?.items, string: stringRow() };
+        if (!ops.canExtendNotes(tab(), part(), at, by, api.length(), options)) return;
+        edit((p, t) => ops.extendNotes(t, p, at, by, api.length(), options));
         api.advance(by);
       } else if (key === 'Enter') {
         e.preventDefault();
@@ -281,7 +287,7 @@ export function partLayers(api, ctx) {
       }
     },
     ...timed('melody', 'melody'),
-    snap: (row, at) => ops.melodyAt(part(), at)?.at ?? at,
+    snap: (row, at) => ops.melodyAt(part(), at)?.at,
     status() {
       const { octave, acc } = melodyState();
       return `Octave ${octave ? `${octave > 0 ? '+' : ''}${octave}` : '0'}${acc ? (acc > 0 ? ' ♯' : ' ♭') : ''}`;
@@ -306,6 +312,7 @@ export function partLayers(api, ctx) {
         e.preventDefault();
         const at = cursor.at;
         const by = e.shiftKey ? 1 : prefs.dur;
+        if (!ops.canExtendMelody(part(), at, by, api.length())) return;
         edit(p => ops.extendMelody(p, at, by, api.length()));
         api.advance(by);
       } else if (key === 'Enter') {
@@ -376,12 +383,12 @@ export function partLayers(api, ctx) {
         api.lane('lyrics').append(tag(h('div', { class: 'pe-item pe-lyric-item', style: `left:${api.left(lyric.at)}px` }, lyric.text), 'lyrics', lyric.at));
       }
     },
-    ...timed('lyrics', 'lyrics', () => ops.STEP),
+    ...timed('lyrics', 'lyrics', () => ops.STEP, false),
     fit() {
       const sorted = [...part().lyrics].sort((a, b) => a.at - b.at);
       return sorted.map((lyric, i) => ({
         at: lyric.at,
-        to: sorted[i + 1]?.at ?? Math.floor(lyric.at + 1e-9) + 1,
+        to: Math.min(sorted[i + 1]?.at ?? Infinity, Math.floor(lyric.at + 1e-9) + 1),
         width: lyricWidth(lyric.text) + LYRIC_PADDING_PX,
       }));
     },
