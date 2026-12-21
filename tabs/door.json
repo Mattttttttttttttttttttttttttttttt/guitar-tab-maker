@@ -1,0 +1,5270 @@
+{
+  "v": 2,
+  "title": "Door",
+  "artist": "Conan Gray",
+  "tuning": [
+    "E",
+    "B",
+    "G",
+    "D",
+    "A",
+    "E"
+  ],
+  "timeSignature": [
+    6,
+    8
+  ],
+  "capo": "0,5-7",
+  "key": "G",
+  "chords": [
+    {
+      "id": "chord-am",
+      "name": "Am",
+      "frets": [
+        0,
+        1,
+        2,
+        2,
+        0,
+        null
+      ],
+      "root": 5
+    },
+    {
+      "id": "chord-am7",
+      "name": "Am7",
+      "frets": [
+        0,
+        1,
+        0,
+        2,
+        0,
+        null
+      ],
+      "root": 5
+    },
+    {
+      "id": "chord-c",
+      "name": "C",
+      "frets": [
+        0,
+        1,
+        0,
+        2,
+        3,
+        null
+      ],
+      "root": 5
+    },
+    {
+      "id": "chord-d",
+      "name": "D",
+      "frets": [
+        2,
+        3,
+        2,
+        0,
+        null,
+        null
+      ],
+      "root": 4
+    },
+    {
+      "id": "chord-em",
+      "name": "Em",
+      "frets": [
+        0,
+        0,
+        0,
+        2,
+        2,
+        0
+      ],
+      "root": 6
+    },
+    {
+      "id": "chord-gp6qi9",
+      "name": "Fmaj9",
+      "frets": [
+        0,
+        1,
+        0,
+        3,
+        0,
+        1
+      ],
+      "root": 6
+    },
+    {
+      "id": "chord-g",
+      "name": "G",
+      "frets": [
+        3,
+        0,
+        0,
+        0,
+        2,
+        3
+      ],
+      "root": 6
+    },
+    {
+      "id": "chord-u88xg5",
+      "name": "I",
+      "frets": [
+        0,
+        1,
+        2,
+        2,
+        3,
+        1
+      ],
+      "root": 6
+    }
+  ],
+  "progressions": [
+    {
+      "id": "prog-gg4at4",
+      "name": "main",
+      "steps": [
+        {
+          "chord": "chord-g",
+          "dur": 12
+        },
+        {
+          "chord": "chord-em",
+          "dur": 12
+        },
+        {
+          "chord": "chord-c",
+          "dur": 6
+        },
+        {
+          "chord": "chord-am7",
+          "dur": 6
+        },
+        {
+          "chord": "chord-g",
+          "dur": 12
+        }
+      ]
+    },
+    {
+      "id": "prog-1vcwju",
+      "name": "chorus",
+      "steps": [
+        {
+          "chord": "chord-em",
+          "dur": 6
+        },
+        {
+          "chord": "chord-c",
+          "dur": 6
+        },
+        {
+          "chord": "chord-g",
+          "dur": 6
+        },
+        {
+          "chord": "chord-d",
+          "dur": 6
+        }
+      ]
+    },
+    {
+      "id": "prog-g6i7a8",
+      "name": "bridge",
+      "steps": [
+        {
+          "chord": "chord-am",
+          "dur": 12
+        },
+        {
+          "chord": "chord-em",
+          "dur": 12
+        },
+        {
+          "chord": "chord-am",
+          "dur": 12
+        },
+        {
+          "chord": "chord-c",
+          "dur": 6
+        },
+        {
+          "chord": "chord-d",
+          "dur": 6
+        }
+      ]
+    }
+  ],
+  "basics": [
+    {
+      "id": "basic-j6la4o",
+      "name": "Am",
+      "params": [],
+      "length": 6,
+      "lanes": [
+        {
+          "of": [
+            2
+          ]
+        },
+        {
+          "of": [
+            3
+          ]
+        },
+        {
+          "of": [
+            4
+          ]
+        },
+        {
+          "of": [
+            "R"
+          ]
+        }
+      ],
+      "events": [
+        {
+          "at": 0,
+          "dur": 1,
+          "lane": 3,
+          "kind": "pluck"
+        },
+        {
+          "at": 1,
+          "dur": 1,
+          "lane": 1,
+          "kind": "pluck"
+        },
+        {
+          "at": 2,
+          "dur": 1,
+          "lane": 2,
+          "kind": "pluck"
+        },
+        {
+          "at": 3,
+          "dur": 1,
+          "lane": 0,
+          "kind": "pluck"
+        },
+        {
+          "at": 4,
+          "dur": 1,
+          "lane": 1,
+          "kind": "pluck"
+        },
+        {
+          "at": 5,
+          "dur": 1,
+          "lane": 2,
+          "kind": "pluck"
+        },
+        {
+          "at": 5,
+          "dur": 0.5,
+          "lane": 1,
+          "kind": "pluck",
+          "fret": 0
+        },
+        {
+          "at": 5.5,
+          "dur": 0.5,
+          "lane": 1,
+          "kind": "pluck",
+          "fret": 2,
+          "technique": "hammer"
+        }
+      ]
+    },
+    {
+      "id": "basic-nz8lok",
+      "name": "B1",
+      "params": [],
+      "length": 6,
+      "lanes": [
+        {
+          "of": [
+            2
+          ]
+        },
+        {
+          "of": [
+            3
+          ]
+        },
+        {
+          "of": [
+            4
+          ]
+        },
+        {
+          "of": [
+            "R"
+          ]
+        }
+      ],
+      "events": [
+        {
+          "at": 0,
+          "dur": 1,
+          "lane": 3,
+          "kind": "pluck"
+        },
+        {
+          "at": 1,
+          "dur": 1,
+          "lane": 1,
+          "kind": "pluck"
+        },
+        {
+          "at": 2,
+          "dur": 1,
+          "lane": 2,
+          "kind": "pluck"
+        },
+        {
+          "at": 3,
+          "dur": 1,
+          "lane": 0,
+          "kind": "pluck"
+        },
+        {
+          "at": 4,
+          "dur": 1,
+          "lane": 1,
+          "kind": "pluck"
+        },
+        {
+          "at": 5,
+          "dur": 1,
+          "lane": 2,
+          "kind": "pluck"
+        }
+      ]
+    },
+    {
+      "id": "basic-z0q562",
+      "name": "Em",
+      "params": [],
+      "length": 6,
+      "lanes": [
+        {
+          "of": [
+            2
+          ]
+        },
+        {
+          "of": [
+            3
+          ]
+        },
+        {
+          "of": [
+            4
+          ]
+        },
+        {
+          "of": [
+            "R"
+          ]
+        }
+      ],
+      "events": [
+        {
+          "at": 0,
+          "dur": 1,
+          "lane": 3,
+          "kind": "pluck"
+        },
+        {
+          "at": 1,
+          "dur": 1,
+          "lane": 1,
+          "kind": "pluck"
+        },
+        {
+          "at": 2,
+          "dur": 1,
+          "lane": 2,
+          "kind": "pluck"
+        },
+        {
+          "at": 3,
+          "dur": 1,
+          "lane": 0,
+          "kind": "pluck"
+        },
+        {
+          "at": 3,
+          "dur": 0.5,
+          "lane": 2,
+          "kind": "pluck",
+          "fret": 0
+        },
+        {
+          "at": 3.5,
+          "dur": 0.5,
+          "lane": 2,
+          "kind": "pluck",
+          "fret": 2,
+          "technique": "hammer"
+        },
+        {
+          "at": 4,
+          "dur": 1,
+          "lane": 1,
+          "kind": "pluck"
+        },
+        {
+          "at": 5,
+          "dur": 1,
+          "lane": 2,
+          "kind": "pluck"
+        }
+      ]
+    },
+    {
+      "id": "basic-nyo07d",
+      "name": "G",
+      "params": [],
+      "length": 6,
+      "lanes": [
+        {
+          "of": [
+            2
+          ]
+        },
+        {
+          "of": [
+            3
+          ]
+        },
+        {
+          "of": [
+            4
+          ]
+        },
+        {
+          "of": [
+            "R"
+          ]
+        }
+      ],
+      "events": [
+        {
+          "at": 0,
+          "dur": 1,
+          "lane": 3,
+          "kind": "pluck"
+        },
+        {
+          "at": 1,
+          "dur": 1,
+          "lane": 1,
+          "kind": "pluck"
+        },
+        {
+          "at": 2,
+          "dur": 1,
+          "lane": 2,
+          "kind": "pluck"
+        },
+        {
+          "at": 3,
+          "dur": 1,
+          "lane": 0,
+          "kind": "pluck"
+        },
+        {
+          "at": 3,
+          "dur": 0.5,
+          "lane": 2,
+          "kind": "pluck",
+          "fret": 0
+        },
+        {
+          "at": 3.5,
+          "dur": 0.5,
+          "lane": 2,
+          "kind": "pluck",
+          "fret": 2,
+          "technique": "hammer"
+        },
+        {
+          "at": 4,
+          "dur": 1,
+          "lane": 1,
+          "kind": "pluck"
+        },
+        {
+          "at": 5,
+          "dur": 1,
+          "lane": 2,
+          "kind": "pluck"
+        }
+      ]
+    },
+    {
+      "id": "basic-b99vz0",
+      "name": "hS3",
+      "params": [],
+      "length": 6,
+      "lanes": [
+        {
+          "of": [
+            {
+              "range": [
+                "R",
+                1
+              ]
+            }
+          ]
+        }
+      ],
+      "events": [
+        {
+          "at": 0,
+          "dur": 3,
+          "lane": 0,
+          "kind": "strum",
+          "from": 0,
+          "to": 0,
+          "dir": "up"
+        },
+        {
+          "at": 3,
+          "dur": 1.5,
+          "lane": 0,
+          "kind": "strum",
+          "from": 0,
+          "to": 0,
+          "dir": "up"
+        },
+        {
+          "at": 4.5,
+          "dur": 0.5,
+          "lane": 0,
+          "kind": "strum",
+          "from": 0,
+          "to": 0,
+          "dir": "down"
+        },
+        {
+          "at": 5,
+          "dur": 0.5,
+          "lane": 0,
+          "kind": "strum",
+          "from": 0,
+          "to": 0,
+          "dir": "up"
+        },
+        {
+          "at": 5.5,
+          "dur": 0.5,
+          "lane": 0,
+          "kind": "strum",
+          "from": 0,
+          "to": 0,
+          "dir": "down"
+        }
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "part-of528f",
+      "kind": "intro",
+      "number": null,
+      "chords": [],
+      "notes": [
+        {
+          "at": 0,
+          "dur": 1,
+          "string": 3,
+          "fret": 5
+        },
+        {
+          "at": 1,
+          "dur": 1,
+          "string": 2,
+          "fret": 0
+        },
+        {
+          "at": 2,
+          "dur": 1,
+          "string": 3,
+          "fret": 5
+        },
+        {
+          "at": 3,
+          "dur": 1,
+          "string": 3,
+          "fret": 2
+        },
+        {
+          "at": 4,
+          "dur": 1,
+          "string": 2,
+          "fret": 0
+        },
+        {
+          "at": 5,
+          "dur": 1,
+          "string": 4,
+          "fret": 5
+        },
+        {
+          "at": 6,
+          "dur": 1,
+          "string": 3,
+          "fret": 2
+        },
+        {
+          "at": 7,
+          "dur": 1,
+          "string": 4,
+          "fret": 4
+        },
+        {
+          "at": 8,
+          "dur": 1,
+          "string": 3,
+          "fret": 0
+        },
+        {
+          "at": 9,
+          "dur": 1,
+          "string": 5,
+          "fret": 7
+        },
+        {
+          "at": 10,
+          "dur": 1,
+          "string": 4,
+          "fret": 4
+        },
+        {
+          "at": 11,
+          "dur": 1,
+          "string": 4,
+          "fret": 0
+        }
+      ],
+      "techniques": [],
+      "melody": [],
+      "lyrics": []
+    },
+    {
+      "id": "part-ki7m42",
+      "kind": "verse",
+      "number": 1,
+      "chords": [
+        {
+          "at": 0,
+          "dur": 12,
+          "chord": "chord-g",
+          "basic": {
+            "id": "basic-nz8lok",
+            "args": []
+          },
+          "phase": 0
+        },
+        {
+          "at": 12,
+          "dur": 12,
+          "chord": "chord-em",
+          "basic": {
+            "id": "basic-z0q562",
+            "args": []
+          }
+        },
+        {
+          "at": 24,
+          "dur": 6,
+          "chord": "chord-c",
+          "basic": {
+            "id": "basic-nz8lok",
+            "args": []
+          },
+          "phase": 0
+        },
+        {
+          "at": 30,
+          "dur": 6,
+          "chord": "chord-am7",
+          "basic": {
+            "id": "basic-nz8lok",
+            "args": []
+          },
+          "phase": 0
+        },
+        {
+          "at": 36,
+          "dur": 12,
+          "chord": "chord-g",
+          "basic": {
+            "id": "basic-nyo07d",
+            "args": []
+          }
+        },
+        {
+          "dur": 12,
+          "chord": "chord-g",
+          "basic": {
+            "id": "basic-nz8lok",
+            "args": []
+          },
+          "phase": 0,
+          "at": 48
+        },
+        {
+          "dur": 12,
+          "chord": "chord-em",
+          "basic": {
+            "id": "basic-z0q562",
+            "args": []
+          },
+          "at": 60
+        },
+        {
+          "dur": 6,
+          "chord": "chord-c",
+          "basic": {
+            "id": "basic-nz8lok",
+            "args": []
+          },
+          "phase": 0,
+          "at": 72
+        },
+        {
+          "dur": 6,
+          "chord": "chord-am7",
+          "basic": {
+            "id": "basic-nz8lok",
+            "args": []
+          },
+          "phase": 0,
+          "at": 78
+        },
+        {
+          "at": 84,
+          "dur": 6,
+          "chord": "chord-g",
+          "basic": {
+            "id": "basic-nyo07d",
+            "args": []
+          }
+        },
+        {
+          "at": 90,
+          "dur": 6,
+          "chord": "chord-g",
+          "basic": null
+        }
+      ],
+      "notes": [
+        {
+          "at": 0,
+          "dur": 1,
+          "string": 6
+        },
+        {
+          "at": 1,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 2,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 3,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 4,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 5,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 6,
+          "dur": 1,
+          "string": 6
+        },
+        {
+          "at": 7,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 8,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 9,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 10,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 11,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 12,
+          "dur": 1,
+          "string": 6
+        },
+        {
+          "at": 13,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 14,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 15,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 15,
+          "dur": 0.5,
+          "string": 4,
+          "fret": 0
+        },
+        {
+          "at": 15.5,
+          "dur": 0.5,
+          "string": 4,
+          "fret": 2
+        },
+        {
+          "at": 16,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 17,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 18,
+          "dur": 1,
+          "string": 6
+        },
+        {
+          "at": 19,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 20,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 21,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 21,
+          "dur": 0.5,
+          "string": 4,
+          "fret": 0
+        },
+        {
+          "at": 21.5,
+          "dur": 0.5,
+          "string": 4,
+          "fret": 2
+        },
+        {
+          "at": 22,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 23,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 24,
+          "dur": 1,
+          "string": 5
+        },
+        {
+          "at": 25,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 26,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 27,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 28,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 29,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 30,
+          "dur": 1,
+          "string": 5
+        },
+        {
+          "at": 31,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 32,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 33,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 34,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 35,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 36,
+          "dur": 1,
+          "string": 6
+        },
+        {
+          "at": 37,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 38,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 39,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 39,
+          "dur": 0.5,
+          "string": 4,
+          "fret": 0
+        },
+        {
+          "at": 39.5,
+          "dur": 0.5,
+          "string": 4,
+          "fret": 2
+        },
+        {
+          "at": 40,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 41,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 42,
+          "dur": 1,
+          "string": 6
+        },
+        {
+          "at": 43,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 44,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 45,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 45,
+          "dur": 0.5,
+          "string": 4,
+          "fret": 0
+        },
+        {
+          "at": 45.5,
+          "dur": 0.5,
+          "string": 4,
+          "fret": 2
+        },
+        {
+          "at": 46,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 47,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "dur": 1,
+          "string": 6,
+          "at": 48
+        },
+        {
+          "dur": 1,
+          "string": 3,
+          "at": 49
+        },
+        {
+          "dur": 1,
+          "string": 4,
+          "at": 50
+        },
+        {
+          "dur": 1,
+          "string": 2,
+          "at": 51
+        },
+        {
+          "dur": 1,
+          "string": 3,
+          "at": 52
+        },
+        {
+          "dur": 1,
+          "string": 4,
+          "at": 53
+        },
+        {
+          "dur": 1,
+          "string": 6,
+          "at": 54
+        },
+        {
+          "dur": 1,
+          "string": 3,
+          "at": 55
+        },
+        {
+          "dur": 1,
+          "string": 4,
+          "at": 56
+        },
+        {
+          "dur": 1,
+          "string": 2,
+          "at": 57
+        },
+        {
+          "dur": 1,
+          "string": 3,
+          "at": 58
+        },
+        {
+          "dur": 1,
+          "string": 4,
+          "at": 59
+        },
+        {
+          "dur": 1,
+          "string": 6,
+          "at": 60
+        },
+        {
+          "dur": 1,
+          "string": 3,
+          "at": 61
+        },
+        {
+          "dur": 1,
+          "string": 4,
+          "at": 62
+        },
+        {
+          "dur": 1,
+          "string": 2,
+          "at": 63
+        },
+        {
+          "dur": 0.5,
+          "string": 4,
+          "fret": 0,
+          "at": 63
+        },
+        {
+          "dur": 0.5,
+          "string": 4,
+          "at": 63.5
+        },
+        {
+          "dur": 1,
+          "string": 3,
+          "at": 64
+        },
+        {
+          "dur": 1,
+          "string": 4,
+          "at": 65
+        },
+        {
+          "dur": 1,
+          "string": 6,
+          "at": 66
+        },
+        {
+          "dur": 1,
+          "string": 3,
+          "at": 67
+        },
+        {
+          "dur": 1,
+          "string": 4,
+          "at": 68
+        },
+        {
+          "dur": 1,
+          "string": 2,
+          "at": 69
+        },
+        {
+          "dur": 0.5,
+          "string": 4,
+          "fret": 0,
+          "at": 69
+        },
+        {
+          "dur": 0.5,
+          "string": 4,
+          "at": 69.5
+        },
+        {
+          "dur": 1,
+          "string": 3,
+          "at": 70
+        },
+        {
+          "dur": 1,
+          "string": 4,
+          "at": 71
+        },
+        {
+          "dur": 1,
+          "string": 5,
+          "at": 72
+        },
+        {
+          "dur": 1,
+          "string": 3,
+          "at": 73
+        },
+        {
+          "dur": 1,
+          "string": 4,
+          "at": 74
+        },
+        {
+          "dur": 1,
+          "string": 2,
+          "at": 75
+        },
+        {
+          "dur": 1,
+          "string": 3,
+          "at": 76
+        },
+        {
+          "dur": 1,
+          "string": 4,
+          "at": 77
+        },
+        {
+          "dur": 1,
+          "string": 5,
+          "at": 78
+        },
+        {
+          "dur": 1,
+          "string": 3,
+          "at": 79
+        },
+        {
+          "dur": 1,
+          "string": 4,
+          "at": 80
+        },
+        {
+          "dur": 1,
+          "string": 2,
+          "at": 81
+        },
+        {
+          "dur": 1,
+          "string": 3,
+          "at": 82
+        },
+        {
+          "dur": 1,
+          "string": 4,
+          "at": 83
+        },
+        {
+          "at": 84,
+          "dur": 1,
+          "string": 6
+        },
+        {
+          "at": 85,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 86,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 87,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 87,
+          "dur": 0.5,
+          "string": 4,
+          "fret": 0
+        },
+        {
+          "at": 87.5,
+          "dur": 0.5,
+          "string": 4,
+          "fret": 2
+        },
+        {
+          "at": 88,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 89,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 90,
+          "dur": 1,
+          "string": "R"
+        },
+        {
+          "at": 91,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 92,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 93,
+          "dur": 1,
+          "strum": "up"
+        },
+        {
+          "at": 94,
+          "dur": 0.5,
+          "strum": "up"
+        },
+        {
+          "at": 94.5,
+          "dur": 0.5,
+          "strum": "down"
+        },
+        {
+          "at": 95,
+          "dur": 0.5,
+          "strum": "up"
+        },
+        {
+          "at": 95.5,
+          "dur": 0.5,
+          "strum": "down"
+        }
+      ],
+      "techniques": [
+        {
+          "at": 15.5,
+          "string": 4,
+          "type": "hammer"
+        },
+        {
+          "at": 21.5,
+          "string": 4,
+          "type": "hammer"
+        },
+        {
+          "at": 39.5,
+          "string": 4,
+          "type": "hammer"
+        },
+        {
+          "at": 45.5,
+          "string": 4,
+          "type": "hammer"
+        },
+        {
+          "at": 63.5,
+          "string": 4,
+          "type": "hammer"
+        },
+        {
+          "at": 69.5,
+          "string": 4,
+          "type": "hammer"
+        },
+        {
+          "at": 87.5,
+          "string": 4,
+          "type": "hammer"
+        }
+      ],
+      "melody": [],
+      "lyrics": [
+        {
+          "at": 0,
+          "text": "I"
+        },
+        {
+          "at": 1,
+          "text": "found"
+        },
+        {
+          "at": 2,
+          "text": "myself"
+        },
+        {
+          "at": 4,
+          "text": "today"
+        },
+        {
+          "at": 6,
+          "text": "taking"
+        },
+        {
+          "at": 8,
+          "text": "your"
+        },
+        {
+          "at": 8.5,
+          "text": "stop"
+        },
+        {
+          "at": 10,
+          "text": "on"
+        },
+        {
+          "at": 11,
+          "text": "the"
+        },
+        {
+          "at": 11.5,
+          "text": "train"
+        },
+        {
+          "at": 22,
+          "text": "One"
+        },
+        {
+          "at": 23.5,
+          "text": "word"
+        },
+        {
+          "at": 25,
+          "text": "from"
+        },
+        {
+          "at": 26,
+          "text": "you"
+        },
+        {
+          "at": 26.5,
+          "text": "baby"
+        },
+        {
+          "at": 32.5,
+          "text": "I'll"
+        },
+        {
+          "at": 33,
+          "text": "go"
+        },
+        {
+          "at": 34,
+          "text": "away"
+        },
+        {
+          "at": 47,
+          "text": "I'll"
+        },
+        {
+          "at": 48,
+          "text": "sing"
+        },
+        {
+          "at": 49,
+          "text": "the"
+        },
+        {
+          "at": 49.5,
+          "text": "same"
+        },
+        {
+          "at": 51,
+          "text": "songs"
+        },
+        {
+          "at": 52,
+          "text": "for"
+        },
+        {
+          "at": 52.5,
+          "text": "you"
+        },
+        {
+          "at": 54,
+          "text": "songs"
+        },
+        {
+          "at": 55,
+          "text": "about"
+        },
+        {
+          "at": 57,
+          "text": "you"
+        },
+        {
+          "text": "on",
+          "at": 58
+        },
+        {
+          "text": "the",
+          "at": 59
+        },
+        {
+          "at": 59.5,
+          "text": "stage"
+        },
+        {
+          "text": "One",
+          "at": 70
+        },
+        {
+          "at": 71.5,
+          "text": "kiss"
+        },
+        {
+          "text": "from",
+          "at": 73
+        },
+        {
+          "text": "you",
+          "at": 74
+        },
+        {
+          "text": "baby",
+          "at": 74.5
+        },
+        {
+          "text": "I'll",
+          "at": 80.5
+        },
+        {
+          "at": 81,
+          "text": "turn"
+        },
+        {
+          "at": 82,
+          "text": "the"
+        },
+        {
+          "at": 82.5,
+          "text": "page"
+        },
+        {
+          "at": 92.5,
+          "text": "I"
+        },
+        {
+          "at": 93,
+          "text": "just"
+        },
+        {
+          "at": 94,
+          "text": "need"
+        },
+        {
+          "at": 95,
+          "text": "to"
+        },
+        {
+          "at": 95.5,
+          "text": "close"
+        }
+      ]
+    },
+    {
+      "id": "part-otqoaj",
+      "kind": "chorus",
+      "number": 1,
+      "chords": [
+        {
+          "at": 0,
+          "dur": 6,
+          "chord": "chord-em",
+          "basic": {
+            "id": "basic-b99vz0",
+            "args": []
+          },
+          "phase": 0
+        },
+        {
+          "at": 6,
+          "dur": 6,
+          "chord": "chord-c",
+          "basic": {
+            "id": "basic-b99vz0",
+            "args": []
+          },
+          "phase": 0
+        },
+        {
+          "at": 12,
+          "dur": 6,
+          "chord": "chord-g",
+          "basic": {
+            "id": "basic-b99vz0",
+            "args": []
+          },
+          "phase": 0
+        },
+        {
+          "at": 18,
+          "dur": 6,
+          "chord": "chord-d",
+          "basic": {
+            "id": "basic-b99vz0",
+            "args": []
+          },
+          "phase": 0
+        },
+        {
+          "at": 24,
+          "dur": 6,
+          "chord": "chord-em",
+          "basic": {
+            "id": "basic-b99vz0",
+            "args": []
+          },
+          "phase": 0
+        },
+        {
+          "at": 30,
+          "dur": 6,
+          "chord": "chord-c",
+          "basic": {
+            "id": "basic-b99vz0",
+            "args": []
+          },
+          "phase": 0
+        },
+        {
+          "at": 36,
+          "dur": 6,
+          "chord": "chord-g",
+          "basic": {
+            "id": "basic-b99vz0",
+            "args": []
+          },
+          "phase": 0
+        },
+        {
+          "at": 42,
+          "dur": 6,
+          "chord": "chord-d",
+          "basic": {
+            "id": "basic-b99vz0",
+            "args": []
+          },
+          "phase": 0
+        }
+      ],
+      "notes": [
+        {
+          "at": 0,
+          "dur": 3,
+          "strum": "up"
+        },
+        {
+          "at": 3,
+          "dur": 1.5,
+          "strum": "up"
+        },
+        {
+          "at": 4.5,
+          "dur": 0.5,
+          "strum": "down"
+        },
+        {
+          "at": 5,
+          "dur": 0.5,
+          "strum": "up"
+        },
+        {
+          "at": 5.5,
+          "dur": 0.5,
+          "strum": "down"
+        },
+        {
+          "at": 6,
+          "dur": 3,
+          "strum": "up",
+          "from": 5,
+          "to": 1
+        },
+        {
+          "at": 9,
+          "dur": 1.5,
+          "strum": "up",
+          "from": 5,
+          "to": 1
+        },
+        {
+          "at": 10.5,
+          "dur": 0.5,
+          "strum": "down",
+          "from": 1,
+          "to": 5
+        },
+        {
+          "at": 11,
+          "dur": 0.5,
+          "strum": "up",
+          "from": 5,
+          "to": 1
+        },
+        {
+          "at": 11.5,
+          "dur": 0.5,
+          "strum": "down",
+          "from": 1,
+          "to": 5
+        },
+        {
+          "at": 12,
+          "dur": 3,
+          "strum": "up"
+        },
+        {
+          "at": 15,
+          "dur": 1.5,
+          "strum": "up"
+        },
+        {
+          "at": 16.5,
+          "dur": 0.5,
+          "strum": "down"
+        },
+        {
+          "at": 17,
+          "dur": 0.5,
+          "strum": "up"
+        },
+        {
+          "at": 17.5,
+          "dur": 0.5,
+          "strum": "down"
+        },
+        {
+          "at": 18,
+          "dur": 3,
+          "strum": "up",
+          "from": 4,
+          "to": 1
+        },
+        {
+          "at": 21,
+          "dur": 1.5,
+          "strum": "up",
+          "from": 4,
+          "to": 1
+        },
+        {
+          "at": 22.5,
+          "dur": 0.5,
+          "strum": "down",
+          "from": 1,
+          "to": 4
+        },
+        {
+          "at": 23,
+          "dur": 0.5,
+          "strum": "up",
+          "from": 4,
+          "to": 1
+        },
+        {
+          "at": 23.5,
+          "dur": 0.5,
+          "strum": "down",
+          "from": 1,
+          "to": 4
+        },
+        {
+          "at": 24,
+          "dur": 3,
+          "strum": "up"
+        },
+        {
+          "at": 27,
+          "dur": 1.5,
+          "strum": "up"
+        },
+        {
+          "at": 28.5,
+          "dur": 0.5,
+          "strum": "down"
+        },
+        {
+          "at": 29,
+          "dur": 0.5,
+          "strum": "up"
+        },
+        {
+          "at": 29.5,
+          "dur": 0.5,
+          "strum": "down"
+        },
+        {
+          "at": 30,
+          "dur": 3,
+          "strum": "up",
+          "from": 5,
+          "to": 1
+        },
+        {
+          "at": 33,
+          "dur": 1.5,
+          "strum": "up",
+          "from": 5,
+          "to": 1
+        },
+        {
+          "at": 34.5,
+          "dur": 0.5,
+          "strum": "down",
+          "from": 1,
+          "to": 5
+        },
+        {
+          "at": 35,
+          "dur": 0.5,
+          "strum": "up",
+          "from": 5,
+          "to": 1
+        },
+        {
+          "at": 35.5,
+          "dur": 0.5,
+          "strum": "down",
+          "from": 1,
+          "to": 5
+        },
+        {
+          "at": 36,
+          "dur": 3,
+          "strum": "up"
+        },
+        {
+          "at": 39,
+          "dur": 1.5,
+          "strum": "up"
+        },
+        {
+          "at": 40.5,
+          "dur": 0.5,
+          "strum": "down"
+        },
+        {
+          "at": 41,
+          "dur": 0.5,
+          "strum": "up"
+        },
+        {
+          "at": 41.5,
+          "dur": 0.5,
+          "strum": "down"
+        },
+        {
+          "at": 42,
+          "dur": 3,
+          "strum": "up",
+          "from": 4,
+          "to": 1
+        },
+        {
+          "at": 45,
+          "dur": 1.5,
+          "strum": "up",
+          "from": 4,
+          "to": 1
+        },
+        {
+          "at": 46.5,
+          "dur": 0.5,
+          "strum": "down",
+          "from": 1,
+          "to": 4
+        },
+        {
+          "at": 47,
+          "dur": 0.5,
+          "strum": "up",
+          "from": 4,
+          "to": 1
+        },
+        {
+          "at": 47.5,
+          "dur": 0.5,
+          "strum": "down",
+          "from": 1,
+          "to": 4
+        }
+      ],
+      "techniques": [],
+      "melody": [],
+      "lyrics": [
+        {
+          "at": 4,
+          "text": "this"
+        },
+        {
+          "at": 5,
+          "text": "door"
+        },
+        {
+          "at": 10,
+          "text": "Wipe"
+        },
+        {
+          "at": 11,
+          "text": "the"
+        },
+        {
+          "at": 11.5,
+          "text": "wine"
+        },
+        {
+          "at": 13,
+          "text": "that"
+        },
+        {
+          "at": 14,
+          "text": "we"
+        },
+        {
+          "at": 14.5,
+          "text": "spilled"
+        },
+        {
+          "at": 16,
+          "text": "off"
+        },
+        {
+          "at": 17,
+          "text": "the"
+        },
+        {
+          "at": 17.5,
+          "text": "floor"
+        },
+        {
+          "at": 20.5,
+          "text": "I"
+        },
+        {
+          "at": 21,
+          "text": "just"
+        },
+        {
+          "at": 22,
+          "text": "need"
+        },
+        {
+          "at": 23,
+          "text": "to"
+        },
+        {
+          "at": 23.5,
+          "text": "close"
+        },
+        {
+          "at": 28,
+          "text": "this"
+        },
+        {
+          "at": 29,
+          "text": "door"
+        },
+        {
+          "at": 34,
+          "text": "Who"
+        },
+        {
+          "at": 35,
+          "text": "do"
+        },
+        {
+          "at": 35.5,
+          "text": "I"
+        },
+        {
+          "at": 37,
+          "text": "keep"
+        },
+        {
+          "at": 38,
+          "text": "it"
+        },
+        {
+          "at": 38.5,
+          "text": "open"
+        },
+        {
+          "at": 41.5,
+          "text": "for"
+        },
+        {
+          "at": 46,
+          "text": "Only"
+        },
+        {
+          "at": 47.5,
+          "text": "you"
+        }
+      ]
+    },
+    {
+      "id": "part-y53b9e",
+      "kind": "post-chorus",
+      "number": 1,
+      "chords": [
+        {
+          "at": 0,
+          "dur": 12,
+          "chord": "chord-am",
+          "basic": {
+            "id": "basic-j6la4o",
+            "args": []
+          }
+        },
+        {
+          "at": 12,
+          "dur": 12,
+          "chord": "chord-em",
+          "basic": {
+            "id": "basic-z0q562",
+            "args": []
+          }
+        }
+      ],
+      "notes": [
+        {
+          "at": 0,
+          "dur": 1,
+          "strum": "up",
+          "from": 5,
+          "to": 1
+        },
+        {
+          "at": 1,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 2,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 3,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 4,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 5,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 5,
+          "dur": 0.5,
+          "string": 3,
+          "fret": 0
+        },
+        {
+          "at": 5.5,
+          "dur": 0.5,
+          "string": 3,
+          "fret": 2
+        },
+        {
+          "at": 6,
+          "dur": 1,
+          "string": 5
+        },
+        {
+          "at": 7,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 8,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 9,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 10,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 11,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 11,
+          "dur": 0.5,
+          "string": 3,
+          "fret": 0
+        },
+        {
+          "at": 11.5,
+          "dur": 0.5,
+          "string": 3,
+          "fret": 2
+        },
+        {
+          "at": 12,
+          "dur": 1,
+          "string": 6
+        },
+        {
+          "at": 13,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 14,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 15,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 15,
+          "dur": 0.5,
+          "string": 4,
+          "fret": 0
+        },
+        {
+          "at": 15.5,
+          "dur": 0.5,
+          "string": 4,
+          "fret": 2
+        },
+        {
+          "at": 16,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 17,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 18,
+          "dur": 1,
+          "string": 6
+        },
+        {
+          "at": 19,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 20,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 21,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 21,
+          "dur": 0.5,
+          "string": 4,
+          "fret": 0
+        },
+        {
+          "at": 21.5,
+          "dur": 0.5,
+          "string": 4,
+          "fret": 2
+        },
+        {
+          "at": 22,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 23,
+          "dur": 1,
+          "string": 4
+        }
+      ],
+      "techniques": [
+        {
+          "at": 5.5,
+          "string": 3,
+          "type": "hammer"
+        },
+        {
+          "at": 11.5,
+          "string": 3,
+          "type": "hammer"
+        },
+        {
+          "at": 15.5,
+          "string": 4,
+          "type": "hammer"
+        },
+        {
+          "at": 21.5,
+          "string": 4,
+          "type": "hammer"
+        }
+      ],
+      "melody": [],
+      "lyrics": [
+        {
+          "at": 1,
+          "text": "my"
+        },
+        {
+          "at": 2,
+          "text": "love"
+        },
+        {
+          "at": 10,
+          "text": "Only"
+        },
+        {
+          "at": 11.5,
+          "text": "you"
+        },
+        {
+          "at": 13,
+          "text": "my"
+        },
+        {
+          "at": 14,
+          "text": "love"
+        },
+        {
+          "at": 23,
+          "text": "I'm"
+        }
+      ]
+    },
+    {
+      "id": "part-gvoeo0",
+      "kind": "verse",
+      "number": 2,
+      "chords": [
+        {
+          "at": 0,
+          "dur": 6,
+          "chord": "chord-g",
+          "basic": null
+        },
+        {
+          "at": 6,
+          "dur": 6,
+          "chord": "chord-g",
+          "basic": null
+        },
+        {
+          "at": 12,
+          "dur": 12,
+          "chord": "chord-em",
+          "basic": {
+            "id": "basic-z0q562",
+            "args": []
+          }
+        },
+        {
+          "at": 24,
+          "dur": 6,
+          "chord": "chord-c",
+          "basic": {
+            "id": "basic-nz8lok",
+            "args": []
+          },
+          "phase": 0
+        },
+        {
+          "at": 30,
+          "dur": 6,
+          "chord": "chord-am7",
+          "basic": {
+            "id": "basic-nz8lok",
+            "args": []
+          },
+          "phase": 0
+        },
+        {
+          "at": 36,
+          "dur": 12,
+          "chord": "chord-g",
+          "basic": {
+            "id": "basic-nz8lok",
+            "args": []
+          },
+          "phase": 0
+        },
+        {
+          "at": 48,
+          "dur": 12,
+          "chord": "chord-g",
+          "basic": {
+            "id": "basic-nz8lok",
+            "args": []
+          }
+        },
+        {
+          "at": 60,
+          "dur": 6,
+          "chord": "chord-em",
+          "basic": null
+        },
+        {
+          "at": 66,
+          "dur": 6,
+          "chord": "chord-em",
+          "basic": null
+        },
+        {
+          "at": 72,
+          "dur": 6,
+          "chord": "chord-c",
+          "basic": {
+            "id": "basic-b99vz0",
+            "args": []
+          }
+        },
+        {
+          "at": 78,
+          "dur": 6,
+          "chord": "chord-am7",
+          "basic": {
+            "id": "basic-b99vz0",
+            "args": []
+          }
+        },
+        {
+          "at": 84,
+          "dur": 6,
+          "chord": "chord-g",
+          "basic": null
+        },
+        {
+          "at": 90,
+          "dur": 6,
+          "chord": "chord-g",
+          "basic": {
+            "id": "basic-b99vz0",
+            "args": []
+          }
+        }
+      ],
+      "notes": [
+        {
+          "at": 0,
+          "dur": 1,
+          "string": 6
+        },
+        {
+          "at": 1,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 2,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 3,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 4,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 5,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 6,
+          "dur": 1,
+          "string": 6
+        },
+        {
+          "at": 7,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 7,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 8,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 9,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 9,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 9,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 10,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 10,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 10,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 11,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 11,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 11,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 12,
+          "dur": 1,
+          "string": 6
+        },
+        {
+          "at": 13,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 14,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 15,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 15,
+          "dur": 0.5,
+          "string": 4,
+          "fret": 0
+        },
+        {
+          "at": 15.5,
+          "dur": 0.5,
+          "string": 4,
+          "fret": 2
+        },
+        {
+          "at": 16,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 17,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 18,
+          "dur": 1,
+          "string": 6
+        },
+        {
+          "at": 19,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 20,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 21,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 21,
+          "dur": 0.5,
+          "string": 4,
+          "fret": 0
+        },
+        {
+          "at": 21.5,
+          "dur": 0.5,
+          "string": 4,
+          "fret": 2
+        },
+        {
+          "at": 22,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 23,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 24,
+          "dur": 1,
+          "string": 5
+        },
+        {
+          "at": 25,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 26,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 27,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 28,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 29,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 30,
+          "dur": 1,
+          "string": 5
+        },
+        {
+          "at": 31,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 32,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 33,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 34,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 35,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 36,
+          "dur": 1,
+          "string": 6
+        },
+        {
+          "at": 37,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 38,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 39,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 40,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 41,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 42,
+          "dur": 1,
+          "string": 6
+        },
+        {
+          "at": 43,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 44,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 45,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 46,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 47,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 48,
+          "dur": 1,
+          "string": 6
+        },
+        {
+          "at": 49,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 50,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 51,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 52,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 53,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 54,
+          "dur": 1,
+          "string": 6
+        },
+        {
+          "at": 55,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 56,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 57,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 58,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 59,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 60,
+          "dur": 1,
+          "strum": "up"
+        },
+        {
+          "at": 61,
+          "dur": 1,
+          "strum": "up"
+        },
+        {
+          "at": 62,
+          "dur": 1,
+          "strum": "up"
+        },
+        {
+          "at": 63,
+          "dur": 3,
+          "strum": "up"
+        },
+        {
+          "at": 66,
+          "dur": 3,
+          "strum": "up"
+        },
+        {
+          "at": 69,
+          "dur": 1.5,
+          "strum": "up"
+        },
+        {
+          "at": 70.5,
+          "dur": 0.5,
+          "strum": "down"
+        },
+        {
+          "at": 71,
+          "dur": 0.5,
+          "strum": "up"
+        },
+        {
+          "at": 71.5,
+          "dur": 0.5,
+          "strum": "down"
+        },
+        {
+          "at": 72,
+          "dur": 3,
+          "strum": "up",
+          "from": 5,
+          "to": 1
+        },
+        {
+          "at": 75,
+          "dur": 1.5,
+          "strum": "up",
+          "from": 5,
+          "to": 1
+        },
+        {
+          "at": 76.5,
+          "dur": 0.5,
+          "strum": "down",
+          "from": 1,
+          "to": 5
+        },
+        {
+          "at": 77,
+          "dur": 0.5,
+          "strum": "up",
+          "from": 5,
+          "to": 1
+        },
+        {
+          "at": 77.5,
+          "dur": 0.5,
+          "strum": "down",
+          "from": 1,
+          "to": 5
+        },
+        {
+          "at": 78,
+          "dur": 3,
+          "strum": "up",
+          "from": 5,
+          "to": 1
+        },
+        {
+          "at": 81,
+          "dur": 1.5,
+          "strum": "up",
+          "from": 5,
+          "to": 1
+        },
+        {
+          "at": 82.5,
+          "dur": 0.5,
+          "strum": "down",
+          "from": 1,
+          "to": 5
+        },
+        {
+          "at": 83,
+          "dur": 0.5,
+          "strum": "up",
+          "from": 5,
+          "to": 1
+        },
+        {
+          "at": 83.5,
+          "dur": 0.5,
+          "strum": "down",
+          "from": 1,
+          "to": 5
+        },
+        {
+          "at": 84,
+          "dur": 3,
+          "strum": "up"
+        },
+        {
+          "at": 87,
+          "dur": 3,
+          "strum": "up"
+        },
+        {
+          "at": 90,
+          "dur": 3,
+          "strum": "up"
+        },
+        {
+          "at": 93,
+          "dur": 1.5,
+          "strum": "up"
+        },
+        {
+          "at": 94.5,
+          "dur": 0.5,
+          "strum": "down"
+        },
+        {
+          "at": 95,
+          "dur": 0.5,
+          "strum": "up"
+        },
+        {
+          "at": 95.5,
+          "dur": 0.5,
+          "strum": "down"
+        }
+      ],
+      "techniques": [
+        {
+          "at": 15.5,
+          "string": 4,
+          "type": "hammer"
+        },
+        {
+          "at": 21.5,
+          "string": 4,
+          "type": "hammer"
+        }
+      ],
+      "melody": [],
+      "lyrics": [
+        {
+          "at": 0,
+          "text": "savoring"
+        },
+        {
+          "at": 3,
+          "text": "cigarette"
+        },
+        {
+          "at": 6,
+          "text": "butts"
+        },
+        {
+          "at": 7,
+          "text": "that"
+        },
+        {
+          "at": 7.5,
+          "text": "you"
+        },
+        {
+          "at": 9,
+          "text": "left"
+        },
+        {
+          "at": 10,
+          "text": "on"
+        },
+        {
+          "at": 11,
+          "text": "the"
+        },
+        {
+          "at": 11.5,
+          "text": "porch"
+        },
+        {
+          "at": 22,
+          "text": "A"
+        },
+        {
+          "at": 23.5,
+          "text": "ro-"
+        },
+        {
+          "at": 25,
+          "text": "sary"
+        },
+        {
+          "at": 26.5,
+          "text": "bead"
+        },
+        {
+          "at": 28,
+          "text": "of"
+        },
+        {
+          "at": 29,
+          "text": "the"
+        },
+        {
+          "at": 29.5,
+          "text": "head-"
+        },
+        {
+          "at": 31,
+          "text": "phones"
+        },
+        {
+          "at": 32,
+          "text": "we"
+        },
+        {
+          "at": 32.5,
+          "text": "shared"
+        },
+        {
+          "at": 34,
+          "text": "On"
+        },
+        {
+          "at": 35,
+          "text": "the"
+        },
+        {
+          "at": 35.5,
+          "text": "night"
+        },
+        {
+          "at": 37,
+          "text": "that"
+        },
+        {
+          "at": 38,
+          "text": "we"
+        },
+        {
+          "at": 38.5,
+          "text": "slept"
+        },
+        {
+          "at": 40,
+          "text": "on"
+        },
+        {
+          "at": 41,
+          "text": "the"
+        },
+        {
+          "at": 41.5,
+          "text": "floor"
+        },
+        {
+          "at": 46,
+          "text": "I've"
+        },
+        {
+          "at": 47.5,
+          "text": "tried"
+        },
+        {
+          "at": 49,
+          "text": "to"
+        },
+        {
+          "at": 49.5,
+          "text": "find"
+        },
+        {
+          "at": 51,
+          "text": "somebody"
+        },
+        {
+          "at": 54,
+          "text": "else"
+        },
+        {
+          "at": 55,
+          "text": "but"
+        },
+        {
+          "at": 56,
+          "text": "it"
+        },
+        {
+          "at": 56.5,
+          "text": "just"
+        },
+        {
+          "at": 58,
+          "text": "makes"
+        },
+        {
+          "at": 59,
+          "text": "me"
+        },
+        {
+          "at": 59.5,
+          "text": "lone-"
+        },
+        {
+          "at": 60,
+          "text": "lier"
+        },
+        {
+          "at": 69,
+          "text": "You"
+        },
+        {
+          "at": 69.5,
+          "text": "were"
+        },
+        {
+          "at": 70,
+          "text": "never"
+        },
+        {
+          "at": 71,
+          "text": "even"
+        },
+        {
+          "at": 72,
+          "text": "good"
+        },
+        {
+          "at": 73,
+          "text": "to"
+        },
+        {
+          "at": 74,
+          "text": "me"
+        },
+        {
+          "at": 75,
+          "text": "falling"
+        },
+        {
+          "at": 76,
+          "text": "for"
+        },
+        {
+          "at": 76.5,
+          "text": "the"
+        },
+        {
+          "at": 77,
+          "text": "person"
+        },
+        {
+          "at": 78,
+          "text": "you"
+        },
+        {
+          "at": 79,
+          "text": "could"
+        },
+        {
+          "at": 80,
+          "text": "be"
+        },
+        {
+          "at": 85,
+          "text": "But"
+        },
+        {
+          "at": 85.5,
+          "text": "he"
+        },
+        {
+          "at": 87,
+          "text": "doesn't"
+        },
+        {
+          "at": 89,
+          "text": "exist"
+        },
+        {
+          "at": 91,
+          "text": "so"
+        },
+        {
+          "at": 92,
+          "text": "I"
+        },
+        {
+          "at": 92.5,
+          "text": "just"
+        },
+        {
+          "at": 94,
+          "text": "need"
+        },
+        {
+          "at": 95,
+          "text": "to"
+        },
+        {
+          "at": 95.5,
+          "text": "close"
+        }
+      ]
+    },
+    {
+      "id": "part-7gaur0",
+      "kind": "chorus",
+      "number": 2,
+      "chords": [
+        {
+          "at": 0,
+          "dur": 6,
+          "chord": "chord-em",
+          "basic": {
+            "id": "basic-b99vz0",
+            "args": []
+          },
+          "phase": 0
+        },
+        {
+          "at": 6,
+          "dur": 6,
+          "chord": "chord-c",
+          "basic": {
+            "id": "basic-b99vz0",
+            "args": []
+          },
+          "phase": 0
+        },
+        {
+          "at": 12,
+          "dur": 6,
+          "chord": "chord-g",
+          "basic": {
+            "id": "basic-b99vz0",
+            "args": []
+          },
+          "phase": 0
+        },
+        {
+          "at": 18,
+          "dur": 6,
+          "chord": "chord-d",
+          "basic": {
+            "id": "basic-b99vz0",
+            "args": []
+          },
+          "phase": 0
+        },
+        {
+          "at": 24,
+          "dur": 6,
+          "chord": "chord-em",
+          "basic": {
+            "id": "basic-b99vz0",
+            "args": []
+          },
+          "phase": 0
+        },
+        {
+          "at": 30,
+          "dur": 6,
+          "chord": "chord-c",
+          "basic": {
+            "id": "basic-b99vz0",
+            "args": []
+          },
+          "phase": 0
+        },
+        {
+          "at": 36,
+          "dur": 6,
+          "chord": "chord-g",
+          "basic": {
+            "id": "basic-b99vz0",
+            "args": []
+          },
+          "phase": 0
+        },
+        {
+          "at": 42,
+          "dur": 6,
+          "chord": "chord-d",
+          "basic": {
+            "id": "basic-b99vz0",
+            "args": []
+          },
+          "phase": 0
+        }
+      ],
+      "notes": [
+        {
+          "at": 0,
+          "dur": 3,
+          "strum": "up"
+        },
+        {
+          "at": 3,
+          "dur": 1.5,
+          "strum": "up"
+        },
+        {
+          "at": 4.5,
+          "dur": 0.5,
+          "strum": "down"
+        },
+        {
+          "at": 5,
+          "dur": 0.5,
+          "strum": "up"
+        },
+        {
+          "at": 5.5,
+          "dur": 0.5,
+          "strum": "down"
+        },
+        {
+          "at": 6,
+          "dur": 3,
+          "strum": "up",
+          "from": 5,
+          "to": 1
+        },
+        {
+          "at": 9,
+          "dur": 1.5,
+          "strum": "up",
+          "from": 5,
+          "to": 1
+        },
+        {
+          "at": 10.5,
+          "dur": 0.5,
+          "strum": "down",
+          "from": 1,
+          "to": 5
+        },
+        {
+          "at": 11,
+          "dur": 0.5,
+          "strum": "up",
+          "from": 5,
+          "to": 1
+        },
+        {
+          "at": 11.5,
+          "dur": 0.5,
+          "strum": "down",
+          "from": 1,
+          "to": 5
+        },
+        {
+          "at": 12,
+          "dur": 3,
+          "strum": "up"
+        },
+        {
+          "at": 15,
+          "dur": 1.5,
+          "strum": "up"
+        },
+        {
+          "at": 16.5,
+          "dur": 0.5,
+          "strum": "down"
+        },
+        {
+          "at": 17,
+          "dur": 0.5,
+          "strum": "up"
+        },
+        {
+          "at": 17.5,
+          "dur": 0.5,
+          "strum": "down"
+        },
+        {
+          "at": 18,
+          "dur": 3,
+          "strum": "up",
+          "from": 4,
+          "to": 1
+        },
+        {
+          "at": 21,
+          "dur": 1.5,
+          "strum": "up",
+          "from": 4,
+          "to": 1
+        },
+        {
+          "at": 22.5,
+          "dur": 0.5,
+          "strum": "down",
+          "from": 1,
+          "to": 4
+        },
+        {
+          "at": 23,
+          "dur": 0.5,
+          "strum": "up",
+          "from": 4,
+          "to": 1
+        },
+        {
+          "at": 23.5,
+          "dur": 0.5,
+          "strum": "down",
+          "from": 1,
+          "to": 4
+        },
+        {
+          "at": 24,
+          "dur": 3,
+          "strum": "up"
+        },
+        {
+          "at": 27,
+          "dur": 1.5,
+          "strum": "up"
+        },
+        {
+          "at": 28.5,
+          "dur": 0.5,
+          "strum": "down"
+        },
+        {
+          "at": 29,
+          "dur": 0.5,
+          "strum": "up"
+        },
+        {
+          "at": 29.5,
+          "dur": 0.5,
+          "strum": "down"
+        },
+        {
+          "at": 30,
+          "dur": 3,
+          "strum": "up",
+          "from": 5,
+          "to": 1
+        },
+        {
+          "at": 33,
+          "dur": 1.5,
+          "strum": "up",
+          "from": 5,
+          "to": 1
+        },
+        {
+          "at": 34.5,
+          "dur": 0.5,
+          "strum": "down",
+          "from": 1,
+          "to": 5
+        },
+        {
+          "at": 35,
+          "dur": 0.5,
+          "strum": "up",
+          "from": 5,
+          "to": 1
+        },
+        {
+          "at": 35.5,
+          "dur": 0.5,
+          "strum": "down",
+          "from": 1,
+          "to": 5
+        },
+        {
+          "at": 36,
+          "dur": 3,
+          "strum": "up"
+        },
+        {
+          "at": 39,
+          "dur": 1.5,
+          "strum": "up"
+        },
+        {
+          "at": 40.5,
+          "dur": 0.5,
+          "strum": "down"
+        },
+        {
+          "at": 41,
+          "dur": 0.5,
+          "strum": "up"
+        },
+        {
+          "at": 41.5,
+          "dur": 0.5,
+          "strum": "down"
+        },
+        {
+          "at": 42,
+          "dur": 3,
+          "strum": "up",
+          "from": 4,
+          "to": 1
+        },
+        {
+          "at": 45,
+          "dur": 1.5,
+          "strum": "up",
+          "from": 4,
+          "to": 1
+        },
+        {
+          "at": 46.5,
+          "dur": 0.5,
+          "strum": "down",
+          "from": 1,
+          "to": 4
+        },
+        {
+          "at": 47,
+          "dur": 0.5,
+          "strum": "up",
+          "from": 4,
+          "to": 1
+        },
+        {
+          "at": 47.5,
+          "dur": 0.5,
+          "strum": "down",
+          "from": 1,
+          "to": 4
+        }
+      ],
+      "techniques": [],
+      "melody": [],
+      "lyrics": [
+        {
+          "at": 4,
+          "text": "this"
+        },
+        {
+          "at": 5,
+          "text": "door"
+        },
+        {
+          "at": 10,
+          "text": "Wipe"
+        },
+        {
+          "at": 11,
+          "text": "the"
+        },
+        {
+          "at": 11.5,
+          "text": "wine"
+        },
+        {
+          "at": 13,
+          "text": "that"
+        },
+        {
+          "at": 14,
+          "text": "we"
+        },
+        {
+          "at": 14.5,
+          "text": "spilled"
+        },
+        {
+          "at": 16,
+          "text": "off"
+        },
+        {
+          "at": 17,
+          "text": "the"
+        },
+        {
+          "at": 17.5,
+          "text": "floor"
+        },
+        {
+          "at": 20.5,
+          "text": "I"
+        },
+        {
+          "at": 21,
+          "text": "just"
+        },
+        {
+          "at": 22,
+          "text": "need"
+        },
+        {
+          "at": 23,
+          "text": "to"
+        },
+        {
+          "at": 23.5,
+          "text": "close"
+        },
+        {
+          "at": 28,
+          "text": "this"
+        },
+        {
+          "at": 29,
+          "text": "door"
+        },
+        {
+          "at": 34,
+          "text": "Who"
+        },
+        {
+          "at": 35,
+          "text": "do"
+        },
+        {
+          "at": 35.5,
+          "text": "I"
+        },
+        {
+          "at": 37,
+          "text": "keep"
+        },
+        {
+          "at": 38,
+          "text": "it"
+        },
+        {
+          "at": 38.5,
+          "text": "open"
+        },
+        {
+          "at": 41.5,
+          "text": "for"
+        },
+        {
+          "at": 46,
+          "text": "Only"
+        },
+        {
+          "at": 47.5,
+          "text": "you"
+        }
+      ]
+    },
+    {
+      "id": "part-ad5ccp",
+      "kind": "post-chorus",
+      "number": 2,
+      "chords": [
+        {
+          "at": 0,
+          "dur": 12,
+          "chord": "chord-am",
+          "basic": {
+            "id": "basic-j6la4o",
+            "args": []
+          }
+        },
+        {
+          "at": 12,
+          "dur": 12,
+          "chord": "chord-em",
+          "basic": {
+            "id": "basic-z0q562",
+            "args": []
+          }
+        }
+      ],
+      "notes": [
+        {
+          "at": 0,
+          "dur": 1,
+          "strum": "up",
+          "from": 5,
+          "to": 1
+        },
+        {
+          "at": 1,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 2,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 3,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 4,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 5,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 5,
+          "dur": 0.5,
+          "string": 3,
+          "fret": 0
+        },
+        {
+          "at": 5.5,
+          "dur": 0.5,
+          "string": 3,
+          "fret": 2
+        },
+        {
+          "at": 6,
+          "dur": 1,
+          "string": 5
+        },
+        {
+          "at": 7,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 8,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 9,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 10,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 11,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 11,
+          "dur": 0.5,
+          "string": 3,
+          "fret": 0
+        },
+        {
+          "at": 11.5,
+          "dur": 0.5,
+          "string": 3,
+          "fret": 2
+        },
+        {
+          "at": 12,
+          "dur": 1,
+          "string": 6
+        },
+        {
+          "at": 13,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 14,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 15,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 15,
+          "dur": 0.5,
+          "string": 4,
+          "fret": 0
+        },
+        {
+          "at": 15.5,
+          "dur": 0.5,
+          "string": 4,
+          "fret": 2
+        },
+        {
+          "at": 16,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 17,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 18,
+          "dur": 1,
+          "string": 6
+        },
+        {
+          "at": 19,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 20,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 21,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 21,
+          "dur": 0.5,
+          "string": 4,
+          "fret": 0
+        },
+        {
+          "at": 21.5,
+          "dur": 0.5,
+          "string": 4,
+          "fret": 2
+        },
+        {
+          "at": 22,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 23,
+          "dur": 1,
+          "string": 4
+        }
+      ],
+      "techniques": [
+        {
+          "at": 5.5,
+          "string": 3,
+          "type": "hammer"
+        },
+        {
+          "at": 11.5,
+          "string": 3,
+          "type": "hammer"
+        },
+        {
+          "at": 15.5,
+          "string": 4,
+          "type": "hammer"
+        },
+        {
+          "at": 21.5,
+          "string": 4,
+          "type": "hammer"
+        }
+      ],
+      "melody": [],
+      "lyrics": [
+        {
+          "at": 1,
+          "text": "my"
+        },
+        {
+          "at": 2,
+          "text": "love"
+        },
+        {
+          "at": 10,
+          "text": "Only"
+        },
+        {
+          "at": 11.5,
+          "text": "you"
+        },
+        {
+          "at": 13,
+          "text": "my"
+        },
+        {
+          "at": 14,
+          "text": "love"
+        },
+        {
+          "at": 18,
+          "text": "You're"
+        }
+      ]
+    },
+    {
+      "id": "part-691cn3",
+      "kind": "bridge",
+      "number": 1,
+      "chords": [
+        {
+          "at": 0,
+          "dur": 12,
+          "chord": "chord-am",
+          "basic": {
+            "id": "basic-b99vz0",
+            "args": []
+          },
+          "phase": 0
+        },
+        {
+          "at": 12,
+          "dur": 12,
+          "chord": "chord-em",
+          "basic": {
+            "id": "basic-b99vz0",
+            "args": []
+          },
+          "phase": 0
+        },
+        {
+          "at": 24,
+          "dur": 12,
+          "chord": "chord-am",
+          "basic": {
+            "id": "basic-b99vz0",
+            "args": []
+          },
+          "phase": 0
+        },
+        {
+          "at": 36,
+          "dur": 6,
+          "chord": "chord-c",
+          "basic": {
+            "id": "basic-b99vz0",
+            "args": []
+          },
+          "phase": 0
+        },
+        {
+          "at": 42,
+          "dur": 6,
+          "chord": "chord-d",
+          "basic": {
+            "id": "basic-b99vz0",
+            "args": []
+          },
+          "phase": 0
+        }
+      ],
+      "notes": [
+        {
+          "at": 0,
+          "dur": 3,
+          "strum": "up",
+          "from": 5,
+          "to": 1
+        },
+        {
+          "at": 3,
+          "dur": 1.5,
+          "strum": "up",
+          "from": 5,
+          "to": 1
+        },
+        {
+          "at": 4.5,
+          "dur": 0.5,
+          "strum": "down",
+          "from": 1,
+          "to": 5
+        },
+        {
+          "at": 5,
+          "dur": 0.5,
+          "strum": "up",
+          "from": 5,
+          "to": 1
+        },
+        {
+          "at": 5.5,
+          "dur": 0.5,
+          "strum": "down",
+          "from": 1,
+          "to": 5
+        },
+        {
+          "at": 6,
+          "dur": 3,
+          "strum": "up",
+          "from": 5,
+          "to": 1
+        },
+        {
+          "at": 9,
+          "dur": 1.5,
+          "strum": "up",
+          "from": 5,
+          "to": 1
+        },
+        {
+          "at": 10.5,
+          "dur": 0.5,
+          "strum": "down",
+          "from": 1,
+          "to": 5
+        },
+        {
+          "at": 11,
+          "dur": 0.5,
+          "strum": "up",
+          "from": 5,
+          "to": 1
+        },
+        {
+          "at": 11.5,
+          "dur": 0.5,
+          "strum": "down",
+          "from": 1,
+          "to": 5
+        },
+        {
+          "at": 12,
+          "dur": 3,
+          "strum": "up"
+        },
+        {
+          "at": 15,
+          "dur": 1.5,
+          "strum": "up"
+        },
+        {
+          "at": 16.5,
+          "dur": 0.5,
+          "strum": "down"
+        },
+        {
+          "at": 17,
+          "dur": 0.5,
+          "strum": "up"
+        },
+        {
+          "at": 17.5,
+          "dur": 0.5,
+          "strum": "down"
+        },
+        {
+          "at": 18,
+          "dur": 3,
+          "strum": "up"
+        },
+        {
+          "at": 21,
+          "dur": 1.5,
+          "strum": "up"
+        },
+        {
+          "at": 22.5,
+          "dur": 0.5,
+          "strum": "down"
+        },
+        {
+          "at": 23,
+          "dur": 0.5,
+          "strum": "up"
+        },
+        {
+          "at": 23.5,
+          "dur": 0.5,
+          "strum": "down"
+        },
+        {
+          "at": 24,
+          "dur": 3,
+          "strum": "up",
+          "from": 5,
+          "to": 1
+        },
+        {
+          "at": 27,
+          "dur": 1.5,
+          "strum": "up",
+          "from": 5,
+          "to": 1
+        },
+        {
+          "at": 28.5,
+          "dur": 0.5,
+          "strum": "down",
+          "from": 1,
+          "to": 5
+        },
+        {
+          "at": 29,
+          "dur": 0.5,
+          "strum": "up",
+          "from": 5,
+          "to": 1
+        },
+        {
+          "at": 29.5,
+          "dur": 0.5,
+          "strum": "down",
+          "from": 1,
+          "to": 5
+        },
+        {
+          "at": 30,
+          "dur": 3,
+          "strum": "up",
+          "from": 5,
+          "to": 1
+        },
+        {
+          "at": 33,
+          "dur": 1.5,
+          "strum": "up",
+          "from": 5,
+          "to": 1
+        },
+        {
+          "at": 34.5,
+          "dur": 0.5,
+          "strum": "down",
+          "from": 1,
+          "to": 5
+        },
+        {
+          "at": 35,
+          "dur": 0.5,
+          "strum": "up",
+          "from": 5,
+          "to": 1
+        },
+        {
+          "at": 35.5,
+          "dur": 0.5,
+          "strum": "down",
+          "from": 1,
+          "to": 5
+        },
+        {
+          "at": 36,
+          "dur": 3,
+          "strum": "up",
+          "from": 5,
+          "to": 1
+        },
+        {
+          "at": 39,
+          "dur": 1.5,
+          "strum": "up",
+          "from": 5,
+          "to": 1
+        },
+        {
+          "at": 40.5,
+          "dur": 0.5,
+          "strum": "down",
+          "from": 1,
+          "to": 5
+        },
+        {
+          "at": 41,
+          "dur": 0.5,
+          "strum": "up",
+          "from": 5,
+          "to": 1
+        },
+        {
+          "at": 41.5,
+          "dur": 0.5,
+          "strum": "down",
+          "from": 1,
+          "to": 5
+        },
+        {
+          "at": 42,
+          "dur": 3,
+          "strum": "up",
+          "from": 4,
+          "to": 1
+        },
+        {
+          "at": 45,
+          "dur": 1.5,
+          "strum": "up",
+          "from": 4,
+          "to": 1
+        },
+        {
+          "at": 46.5,
+          "dur": 0.5,
+          "strum": "down",
+          "from": 1,
+          "to": 4
+        },
+        {
+          "at": 47,
+          "dur": 0.5,
+          "strum": "up",
+          "from": 4,
+          "to": 1
+        },
+        {
+          "at": 47.5,
+          "dur": 0.5,
+          "strum": "down",
+          "from": 1,
+          "to": 4
+        }
+      ],
+      "techniques": [],
+      "melody": [],
+      "lyrics": [
+        {
+          "at": 0,
+          "text": "calling"
+        },
+        {
+          "at": 2,
+          "text": "a"
+        },
+        {
+          "at": 3,
+          "text": "cab"
+        },
+        {
+          "at": 4,
+          "text": "from"
+        },
+        {
+          "at": 5,
+          "text": "the"
+        },
+        {
+          "at": 6,
+          "text": "sheets"
+        },
+        {
+          "at": 7,
+          "text": "of"
+        },
+        {
+          "at": 8,
+          "text": "my"
+        },
+        {
+          "at": 9,
+          "text": "bed"
+        },
+        {
+          "at": 10,
+          "text": "When"
+        },
+        {
+          "at": 11,
+          "text": "I"
+        },
+        {
+          "at": 12,
+          "text": "opened"
+        },
+        {
+          "at": 14,
+          "text": "my"
+        },
+        {
+          "at": 15,
+          "text": "eyes"
+        },
+        {
+          "at": 16,
+          "text": "you"
+        },
+        {
+          "at": 17,
+          "text": "were"
+        },
+        {
+          "at": 18,
+          "text": "halfway"
+        },
+        {
+          "at": 20,
+          "text": "to"
+        },
+        {
+          "at": 21,
+          "text": "London"
+        },
+        {
+          "at": 23,
+          "text": "I'm"
+        },
+        {
+          "at": 24,
+          "text": "calling"
+        },
+        {
+          "at": 26,
+          "text": "your"
+        },
+        {
+          "at": 27,
+          "text": "phone"
+        },
+        {
+          "at": 28,
+          "text": "and"
+        },
+        {
+          "at": 29,
+          "text": "you're"
+        },
+        {
+          "at": 30,
+          "text": "not"
+        },
+        {
+          "at": 31,
+          "text": "picking"
+        },
+        {
+          "at": 33,
+          "text": "up"
+        },
+        {
+          "at": 34,
+          "text": "And"
+        },
+        {
+          "at": 35,
+          "text": "I"
+        },
+        {
+          "at": 36,
+          "text": "still"
+        },
+        {
+          "at": 37,
+          "text": "don't"
+        },
+        {
+          "at": 38,
+          "text": "know"
+        },
+        {
+          "at": 39,
+          "text": "how"
+        },
+        {
+          "at": 40,
+          "text": "when"
+        },
+        {
+          "at": 41,
+          "text": "you"
+        },
+        {
+          "at": 42,
+          "text": "left"
+        },
+        {
+          "at": 43,
+          "text": "me"
+        },
+        {
+          "at": 44,
+          "text": "you"
+        },
+        {
+          "at": 45,
+          "text": "just"
+        },
+        {
+          "at": 46,
+          "text": "went"
+        },
+        {
+          "at": 47,
+          "text": "and"
+        },
+        {
+          "at": 47.5,
+          "text": "closed"
+        }
+      ]
+    },
+    {
+      "id": "part-rh5d4q",
+      "kind": "chorus",
+      "number": 3,
+      "chords": [
+        {
+          "at": 0,
+          "dur": 6,
+          "chord": "chord-em",
+          "basic": {
+            "id": "basic-b99vz0",
+            "args": []
+          },
+          "phase": 0
+        },
+        {
+          "at": 6,
+          "dur": 6,
+          "chord": "chord-c",
+          "basic": {
+            "id": "basic-b99vz0",
+            "args": []
+          },
+          "phase": 0
+        },
+        {
+          "at": 12,
+          "dur": 6,
+          "chord": "chord-g",
+          "basic": {
+            "id": "basic-b99vz0",
+            "args": []
+          },
+          "phase": 0
+        },
+        {
+          "at": 18,
+          "dur": 6,
+          "chord": "chord-d",
+          "basic": {
+            "id": "basic-b99vz0",
+            "args": []
+          },
+          "phase": 0
+        },
+        {
+          "at": 24,
+          "dur": 6,
+          "chord": "chord-em",
+          "basic": {
+            "id": "basic-b99vz0",
+            "args": []
+          },
+          "phase": 0
+        },
+        {
+          "at": 30,
+          "dur": 6,
+          "chord": "chord-c",
+          "basic": {
+            "id": "basic-b99vz0",
+            "args": []
+          },
+          "phase": 0
+        },
+        {
+          "at": 36,
+          "dur": 6,
+          "chord": "chord-g",
+          "basic": {
+            "id": "basic-b99vz0",
+            "args": []
+          },
+          "phase": 0
+        },
+        {
+          "at": 42,
+          "dur": 6,
+          "chord": "chord-d",
+          "basic": {
+            "id": "basic-b99vz0",
+            "args": []
+          },
+          "phase": 0
+        }
+      ],
+      "notes": [
+        {
+          "at": 0,
+          "dur": 3,
+          "strum": "up"
+        },
+        {
+          "at": 3,
+          "dur": 1.5,
+          "strum": "up"
+        },
+        {
+          "at": 4.5,
+          "dur": 0.5,
+          "strum": "down"
+        },
+        {
+          "at": 5,
+          "dur": 0.5,
+          "strum": "up"
+        },
+        {
+          "at": 5.5,
+          "dur": 0.5,
+          "strum": "down"
+        },
+        {
+          "at": 6,
+          "dur": 3,
+          "strum": "up",
+          "from": 5,
+          "to": 1
+        },
+        {
+          "at": 9,
+          "dur": 1.5,
+          "strum": "up",
+          "from": 5,
+          "to": 1
+        },
+        {
+          "at": 10.5,
+          "dur": 0.5,
+          "strum": "down",
+          "from": 1,
+          "to": 5
+        },
+        {
+          "at": 11,
+          "dur": 0.5,
+          "strum": "up",
+          "from": 5,
+          "to": 1
+        },
+        {
+          "at": 11.5,
+          "dur": 0.5,
+          "strum": "down",
+          "from": 1,
+          "to": 5
+        },
+        {
+          "at": 12,
+          "dur": 3,
+          "strum": "up"
+        },
+        {
+          "at": 15,
+          "dur": 1.5,
+          "strum": "up"
+        },
+        {
+          "at": 16.5,
+          "dur": 0.5,
+          "strum": "down"
+        },
+        {
+          "at": 17,
+          "dur": 0.5,
+          "strum": "up"
+        },
+        {
+          "at": 17.5,
+          "dur": 0.5,
+          "strum": "down"
+        },
+        {
+          "at": 18,
+          "dur": 3,
+          "strum": "up",
+          "from": 4,
+          "to": 1
+        },
+        {
+          "at": 21,
+          "dur": 1.5,
+          "strum": "up",
+          "from": 4,
+          "to": 1
+        },
+        {
+          "at": 22.5,
+          "dur": 0.5,
+          "strum": "down",
+          "from": 1,
+          "to": 4
+        },
+        {
+          "at": 23,
+          "dur": 0.5,
+          "strum": "up",
+          "from": 4,
+          "to": 1
+        },
+        {
+          "at": 23.5,
+          "dur": 0.5,
+          "strum": "down",
+          "from": 1,
+          "to": 4
+        },
+        {
+          "at": 24,
+          "dur": 3,
+          "strum": "up"
+        },
+        {
+          "at": 27,
+          "dur": 1.5,
+          "strum": "up"
+        },
+        {
+          "at": 28.5,
+          "dur": 0.5,
+          "strum": "down"
+        },
+        {
+          "at": 29,
+          "dur": 0.5,
+          "strum": "up"
+        },
+        {
+          "at": 29.5,
+          "dur": 0.5,
+          "strum": "down"
+        },
+        {
+          "at": 30,
+          "dur": 3,
+          "strum": "up",
+          "from": 5,
+          "to": 1
+        },
+        {
+          "at": 33,
+          "dur": 1.5,
+          "strum": "up",
+          "from": 5,
+          "to": 1
+        },
+        {
+          "at": 34.5,
+          "dur": 0.5,
+          "strum": "down",
+          "from": 1,
+          "to": 5
+        },
+        {
+          "at": 35,
+          "dur": 0.5,
+          "strum": "up",
+          "from": 5,
+          "to": 1
+        },
+        {
+          "at": 35.5,
+          "dur": 0.5,
+          "strum": "down",
+          "from": 1,
+          "to": 5
+        },
+        {
+          "at": 36,
+          "dur": 3,
+          "strum": "up"
+        },
+        {
+          "at": 39,
+          "dur": 1.5,
+          "strum": "up"
+        },
+        {
+          "at": 40.5,
+          "dur": 0.5,
+          "strum": "down"
+        },
+        {
+          "at": 41,
+          "dur": 0.5,
+          "strum": "up"
+        },
+        {
+          "at": 41.5,
+          "dur": 0.5,
+          "strum": "down"
+        },
+        {
+          "at": 42,
+          "dur": 3,
+          "strum": "up",
+          "from": 4,
+          "to": 1
+        },
+        {
+          "at": 45,
+          "dur": 1.5,
+          "strum": "up",
+          "from": 4,
+          "to": 1
+        },
+        {
+          "at": 46.5,
+          "dur": 0.5,
+          "strum": "down",
+          "from": 1,
+          "to": 4
+        },
+        {
+          "at": 47,
+          "dur": 0.5,
+          "strum": "up",
+          "from": 4,
+          "to": 1
+        },
+        {
+          "at": 47.5,
+          "dur": 0.5,
+          "strum": "down",
+          "from": 1,
+          "to": 4
+        }
+      ],
+      "techniques": [],
+      "melody": [],
+      "lyrics": [
+        {
+          "at": 4,
+          "text": "this"
+        },
+        {
+          "at": 5,
+          "text": "door"
+        },
+        {
+          "at": 10,
+          "text": "Wipe"
+        },
+        {
+          "at": 11,
+          "text": "the"
+        },
+        {
+          "at": 11.5,
+          "text": "wine"
+        },
+        {
+          "at": 13,
+          "text": "that"
+        },
+        {
+          "at": 14,
+          "text": "we"
+        },
+        {
+          "at": 14.5,
+          "text": "spilled"
+        },
+        {
+          "at": 16,
+          "text": "off"
+        },
+        {
+          "at": 17,
+          "text": "the"
+        },
+        {
+          "at": 17.5,
+          "text": "floor"
+        },
+        {
+          "at": 20.5,
+          "text": "I"
+        },
+        {
+          "at": 21,
+          "text": "just"
+        },
+        {
+          "at": 22,
+          "text": "need"
+        },
+        {
+          "at": 23,
+          "text": "to"
+        },
+        {
+          "at": 23.5,
+          "text": "close"
+        },
+        {
+          "at": 28,
+          "text": "this"
+        },
+        {
+          "at": 29,
+          "text": "door"
+        },
+        {
+          "at": 34,
+          "text": "Who"
+        },
+        {
+          "at": 35,
+          "text": "do"
+        },
+        {
+          "at": 35.5,
+          "text": "I"
+        },
+        {
+          "at": 37,
+          "text": "keep"
+        },
+        {
+          "at": 38,
+          "text": "it"
+        },
+        {
+          "at": 38.5,
+          "text": "open"
+        },
+        {
+          "at": 41.5,
+          "text": "for"
+        },
+        {
+          "at": 46,
+          "text": "Only"
+        },
+        {
+          "at": 47.5,
+          "text": "you"
+        }
+      ]
+    },
+    {
+      "id": "part-niij1n",
+      "kind": "post-chorus",
+      "number": 3,
+      "chords": [
+        {
+          "at": 0,
+          "dur": 12,
+          "chord": "chord-am",
+          "basic": {
+            "id": "basic-j6la4o",
+            "args": []
+          }
+        },
+        {
+          "at": 12,
+          "dur": 12,
+          "chord": "chord-em",
+          "basic": {
+            "id": "basic-z0q562",
+            "args": []
+          }
+        }
+      ],
+      "notes": [
+        {
+          "at": 0,
+          "dur": 1,
+          "strum": "up",
+          "from": 5,
+          "to": 1
+        },
+        {
+          "at": 1,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 2,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 3,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 4,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 5,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 5,
+          "dur": 0.5,
+          "string": 3,
+          "fret": 0
+        },
+        {
+          "at": 5.5,
+          "dur": 0.5,
+          "string": 3,
+          "fret": 2
+        },
+        {
+          "at": 6,
+          "dur": 1,
+          "string": 5
+        },
+        {
+          "at": 7,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 8,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 9,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 10,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 11,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 11,
+          "dur": 0.5,
+          "string": 3,
+          "fret": 0
+        },
+        {
+          "at": 11.5,
+          "dur": 0.5,
+          "string": 3,
+          "fret": 2
+        },
+        {
+          "at": 12,
+          "dur": 1,
+          "string": 6
+        },
+        {
+          "at": 13,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 14,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 15,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 15,
+          "dur": 0.5,
+          "string": 4,
+          "fret": 0
+        },
+        {
+          "at": 15.5,
+          "dur": 0.5,
+          "string": 4,
+          "fret": 2
+        },
+        {
+          "at": 16,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 17,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 18,
+          "dur": 1,
+          "string": 6
+        },
+        {
+          "at": 19,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 20,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 21,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 21,
+          "dur": 0.5,
+          "string": 4,
+          "fret": 0
+        },
+        {
+          "at": 21.5,
+          "dur": 0.5,
+          "string": 4,
+          "fret": 2
+        },
+        {
+          "at": 22,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 23,
+          "dur": 1,
+          "string": 4
+        }
+      ],
+      "techniques": [
+        {
+          "at": 5.5,
+          "string": 3,
+          "type": "hammer"
+        },
+        {
+          "at": 11.5,
+          "string": 3,
+          "type": "hammer"
+        },
+        {
+          "at": 15.5,
+          "string": 4,
+          "type": "hammer"
+        },
+        {
+          "at": 21.5,
+          "string": 4,
+          "type": "hammer"
+        }
+      ],
+      "melody": [],
+      "lyrics": [
+        {
+          "at": 1,
+          "text": "my"
+        },
+        {
+          "at": 2,
+          "text": "love"
+        },
+        {
+          "at": 10,
+          "text": "Only"
+        },
+        {
+          "at": 11.5,
+          "text": "you"
+        },
+        {
+          "at": 13,
+          "text": "my"
+        },
+        {
+          "at": 14,
+          "text": "love"
+        },
+        {
+          "at": 22,
+          "text": "Only"
+        },
+        {
+          "at": 23.5,
+          "text": "you"
+        }
+      ]
+    },
+    {
+      "id": "part-p0rjan",
+      "kind": "post-chorus",
+      "number": 4,
+      "chords": [
+        {
+          "at": 0,
+          "dur": 12,
+          "chord": "chord-am",
+          "basic": {
+            "id": "basic-j6la4o",
+            "args": []
+          }
+        },
+        {
+          "at": 12,
+          "dur": 12,
+          "chord": "chord-em",
+          "basic": {
+            "id": "basic-z0q562",
+            "args": []
+          }
+        }
+      ],
+      "notes": [
+        {
+          "at": 0,
+          "dur": 1,
+          "string": "R"
+        },
+        {
+          "at": 1,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 2,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 3,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 4,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 5,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 5,
+          "dur": 0.5,
+          "string": 3,
+          "fret": 0
+        },
+        {
+          "at": 5.5,
+          "dur": 0.5,
+          "string": 3,
+          "fret": 2
+        },
+        {
+          "at": 6,
+          "dur": 1,
+          "string": 5
+        },
+        {
+          "at": 7,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 8,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 9,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 10,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 11,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 11,
+          "dur": 0.5,
+          "string": 3,
+          "fret": 0
+        },
+        {
+          "at": 11.5,
+          "dur": 0.5,
+          "string": 3,
+          "fret": 2
+        },
+        {
+          "at": 12,
+          "dur": 1,
+          "string": 6
+        },
+        {
+          "at": 13,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 14,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 15,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 15,
+          "dur": 0.5,
+          "string": 4,
+          "fret": 0
+        },
+        {
+          "at": 15.5,
+          "dur": 0.5,
+          "string": 4,
+          "fret": 2
+        },
+        {
+          "at": 16,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 17,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 18,
+          "dur": 1,
+          "string": 6
+        },
+        {
+          "at": 19,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 20,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 21,
+          "dur": 3,
+          "string": 2
+        },
+        {
+          "at": 21,
+          "dur": 0.5,
+          "string": 4,
+          "fret": 0
+        },
+        {
+          "at": 21.5,
+          "dur": 2.5,
+          "string": 4,
+          "fret": 2
+        }
+      ],
+      "techniques": [
+        {
+          "at": 5.5,
+          "string": 3,
+          "type": "hammer"
+        },
+        {
+          "at": 11.5,
+          "string": 3,
+          "type": "hammer"
+        },
+        {
+          "at": 15.5,
+          "string": 4,
+          "type": "hammer"
+        },
+        {
+          "at": 21.5,
+          "string": 4,
+          "type": "hammer"
+        }
+      ],
+      "melody": [],
+      "lyrics": [
+        {
+          "at": 1,
+          "text": "my"
+        },
+        {
+          "at": 2,
+          "text": "love"
+        },
+        {
+          "at": 10,
+          "text": "Only"
+        },
+        {
+          "at": 11.5,
+          "text": "you"
+        },
+        {
+          "at": 13,
+          "text": "my"
+        },
+        {
+          "at": 14,
+          "text": "love"
+        }
+      ]
+    }
+  ],
+  "bpm": 127
+}

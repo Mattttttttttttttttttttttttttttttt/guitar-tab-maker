@@ -1338,150 +1338,6 @@
           "at": 63.5,
           "dur": 0.5,
           "string": 2
-        },
-        {
-          "at": 64,
-          "dur": 1,
-          "string": 5,
-          "omit": true
-        },
-        {
-          "at": 65,
-          "dur": 1,
-          "string": 4,
-          "omit": true
-        },
-        {
-          "at": 66,
-          "dur": 0.5,
-          "string": 3,
-          "omit": true
-        },
-        {
-          "at": 66.5,
-          "dur": 0.5,
-          "string": 2,
-          "omit": true
-        },
-        {
-          "at": 67,
-          "dur": 0.5,
-          "string": 1,
-          "omit": true
-        },
-        {
-          "at": 67.5,
-          "dur": 0.5,
-          "string": 2,
-          "omit": true
-        },
-        {
-          "at": 68,
-          "dur": 1,
-          "string": 5,
-          "omit": true
-        },
-        {
-          "at": 69,
-          "dur": 1,
-          "string": 4,
-          "omit": true
-        },
-        {
-          "at": 70,
-          "dur": 0.5,
-          "string": 3,
-          "omit": true
-        },
-        {
-          "at": 70.5,
-          "dur": 0.5,
-          "string": 2,
-          "omit": true
-        },
-        {
-          "at": 71,
-          "dur": 0.5,
-          "string": 1,
-          "omit": true
-        },
-        {
-          "at": 71.5,
-          "dur": 0.5,
-          "string": 2,
-          "omit": true
-        },
-        {
-          "at": 72,
-          "dur": 1,
-          "string": 6,
-          "omit": true
-        },
-        {
-          "at": 73,
-          "dur": 1,
-          "string": 4,
-          "omit": true
-        },
-        {
-          "at": 74,
-          "dur": 0.5,
-          "string": 3,
-          "omit": true
-        },
-        {
-          "at": 74.5,
-          "dur": 0.5,
-          "string": 2,
-          "omit": true
-        },
-        {
-          "at": 75,
-          "dur": 0.5,
-          "string": 1,
-          "omit": true
-        },
-        {
-          "at": 75.5,
-          "dur": 0.5,
-          "string": 2,
-          "omit": true
-        },
-        {
-          "at": 76,
-          "dur": 1,
-          "string": 6,
-          "omit": true
-        },
-        {
-          "at": 77,
-          "dur": 1,
-          "string": 4,
-          "omit": true
-        },
-        {
-          "at": 78,
-          "dur": 0.5,
-          "string": 3,
-          "omit": true
-        },
-        {
-          "at": 78.5,
-          "dur": 0.5,
-          "string": 2,
-          "omit": true
-        },
-        {
-          "at": 79,
-          "dur": 0.5,
-          "string": 1,
-          "omit": true
-        },
-        {
-          "at": 79.5,
-          "dur": 0.5,
-          "string": 2,
-          "omit": true
         }
       ],
       "techniques": [],
@@ -1768,19 +1624,13 @@
           "at": 56,
           "dur": 4,
           "chord": "chord-em",
-          "basic": {
-            "id": "basic-4qg2of",
-            "args": []
-          }
+          "basic": null
         },
         {
           "at": 60,
           "dur": 4,
-          "chord": "chord-mdeg3y",
-          "basic": {
-            "id": "basic-4qg2of",
-            "args": []
-          }
+          "chord": "chord-e",
+          "basic": null
         }
       ],
       "notes": [
@@ -2205,208 +2055,66 @@
           "string": 2
         },
         {
-          "at": 56,
           "dur": 1,
-          "string": 6
+          "strum": "up",
+          "from": 6,
+          "to": 4,
+          "at": 56
         },
         {
-          "at": 57,
           "dur": 1,
-          "string": 4
+          "strum": "up",
+          "from": 6,
+          "to": 4,
+          "at": 57
         },
         {
-          "at": 58,
-          "dur": 0.5,
-          "string": 3
-        },
-        {
-          "at": 58.5,
-          "dur": 0.5,
-          "string": 2
-        },
-        {
-          "at": 59,
-          "dur": 0.5,
-          "string": 1
-        },
-        {
-          "at": 59.5,
-          "dur": 0.5,
-          "string": 2
-        },
-        {
-          "at": 60,
           "dur": 1,
-          "string": 6
+          "strum": "up",
+          "from": 6,
+          "to": 4,
+          "at": 58
         },
         {
-          "at": 61,
           "dur": 1,
-          "string": 4
+          "strum": "up",
+          "from": 6,
+          "to": 4,
+          "at": 59
         },
         {
-          "at": 62,
-          "dur": 0.5,
-          "string": 3
-        },
-        {
-          "at": 62.5,
-          "dur": 0.5,
-          "string": 2
-        },
-        {
-          "at": 63,
-          "dur": 0.5,
-          "string": 1
-        },
-        {
-          "at": 63.5,
-          "dur": 0.5,
-          "string": 2
-        },
-        {
-          "at": 64,
           "dur": 1,
-          "string": 5,
-          "omit": true
+          "strum": "up",
+          "from": 6,
+          "to": 4,
+          "at": 60
         },
         {
-          "at": 65,
           "dur": 1,
-          "string": 4,
-          "omit": true
+          "strum": "up",
+          "from": 6,
+          "to": 4,
+          "at": 61
         },
         {
-          "at": 66,
           "dur": 0.5,
-          "string": 3,
-          "omit": true
+          "strum": "up",
+          "at": 62
         },
         {
-          "at": 66.5,
           "dur": 0.5,
-          "string": 2,
-          "omit": true
+          "strum": "down",
+          "at": 62.5
         },
         {
-          "at": 67,
           "dur": 0.5,
-          "string": 1,
-          "omit": true
+          "strum": "up",
+          "at": 63
         },
         {
-          "at": 67.5,
           "dur": 0.5,
-          "string": 2,
-          "omit": true
-        },
-        {
-          "at": 68,
-          "dur": 1,
-          "string": 5,
-          "omit": true
-        },
-        {
-          "at": 69,
-          "dur": 1,
-          "string": 4,
-          "omit": true
-        },
-        {
-          "at": 70,
-          "dur": 0.5,
-          "string": 3,
-          "omit": true
-        },
-        {
-          "at": 70.5,
-          "dur": 0.5,
-          "string": 2,
-          "omit": true
-        },
-        {
-          "at": 71,
-          "dur": 0.5,
-          "string": 1,
-          "omit": true
-        },
-        {
-          "at": 71.5,
-          "dur": 0.5,
-          "string": 2,
-          "omit": true
-        },
-        {
-          "at": 72,
-          "dur": 1,
-          "string": 6,
-          "omit": true
-        },
-        {
-          "at": 73,
-          "dur": 1,
-          "string": 4,
-          "omit": true
-        },
-        {
-          "at": 74,
-          "dur": 0.5,
-          "string": 3,
-          "omit": true
-        },
-        {
-          "at": 74.5,
-          "dur": 0.5,
-          "string": 2,
-          "omit": true
-        },
-        {
-          "at": 75,
-          "dur": 0.5,
-          "string": 1,
-          "omit": true
-        },
-        {
-          "at": 75.5,
-          "dur": 0.5,
-          "string": 2,
-          "omit": true
-        },
-        {
-          "at": 76,
-          "dur": 1,
-          "string": 6,
-          "omit": true
-        },
-        {
-          "at": 77,
-          "dur": 1,
-          "string": 4,
-          "omit": true
-        },
-        {
-          "at": 78,
-          "dur": 0.5,
-          "string": 3,
-          "omit": true
-        },
-        {
-          "at": 78.5,
-          "dur": 0.5,
-          "string": 2,
-          "omit": true
-        },
-        {
-          "at": 79,
-          "dur": 0.5,
-          "string": 1,
-          "omit": true
-        },
-        {
-          "at": 79.5,
-          "dur": 0.5,
-          "string": 2,
-          "omit": true
+          "strum": "down",
+          "at": 63.5
         }
       ],
       "techniques": [],
@@ -4026,36 +3734,48 @@
         {
           "at": 56,
           "dur": 1,
-          "strum": "up"
+          "strum": "up",
+          "from": 6,
+          "to": 4
         },
         {
           "at": 57,
-          "dur": 1.5,
-          "strum": "up"
+          "dur": 1,
+          "strum": "up",
+          "from": 6,
+          "to": 4
         },
         {
-          "at": 58.5,
-          "dur": 0.5,
-          "strum": "down"
+          "at": 58,
+          "dur": 1,
+          "strum": "up",
+          "from": 6,
+          "to": 4
         },
         {
           "at": 59,
-          "dur": 0.5,
-          "strum": "up"
-        },
-        {
-          "at": 59.5,
-          "dur": 0.5,
-          "strum": "down"
+          "dur": 1,
+          "strum": "up",
+          "from": 6,
+          "to": 4
         },
         {
           "at": 60,
           "dur": 1,
-          "strum": "up"
+          "strum": "up",
+          "from": 6,
+          "to": 4
         },
         {
           "at": 61,
-          "dur": 1.5,
+          "dur": 1,
+          "strum": "up",
+          "from": 6,
+          "to": 4
+        },
+        {
+          "at": 62,
+          "dur": 0.5,
           "strum": "up"
         },
         {
@@ -4072,150 +3792,6 @@
           "at": 63.5,
           "dur": 0.5,
           "strum": "down"
-        },
-        {
-          "at": 64,
-          "dur": 1,
-          "string": 5,
-          "omit": true
-        },
-        {
-          "at": 65,
-          "dur": 1,
-          "string": 4,
-          "omit": true
-        },
-        {
-          "at": 66,
-          "dur": 0.5,
-          "string": 3,
-          "omit": true
-        },
-        {
-          "at": 66.5,
-          "dur": 0.5,
-          "string": 2,
-          "omit": true
-        },
-        {
-          "at": 67,
-          "dur": 0.5,
-          "string": 1,
-          "omit": true
-        },
-        {
-          "at": 67.5,
-          "dur": 0.5,
-          "string": 2,
-          "omit": true
-        },
-        {
-          "at": 68,
-          "dur": 1,
-          "string": 5,
-          "omit": true
-        },
-        {
-          "at": 69,
-          "dur": 1,
-          "string": 4,
-          "omit": true
-        },
-        {
-          "at": 70,
-          "dur": 0.5,
-          "string": 3,
-          "omit": true
-        },
-        {
-          "at": 70.5,
-          "dur": 0.5,
-          "string": 2,
-          "omit": true
-        },
-        {
-          "at": 71,
-          "dur": 0.5,
-          "string": 1,
-          "omit": true
-        },
-        {
-          "at": 71.5,
-          "dur": 0.5,
-          "string": 2,
-          "omit": true
-        },
-        {
-          "at": 72,
-          "dur": 1,
-          "string": 6,
-          "omit": true
-        },
-        {
-          "at": 73,
-          "dur": 1,
-          "string": 4,
-          "omit": true
-        },
-        {
-          "at": 74,
-          "dur": 0.5,
-          "string": 3,
-          "omit": true
-        },
-        {
-          "at": 74.5,
-          "dur": 0.5,
-          "string": 2,
-          "omit": true
-        },
-        {
-          "at": 75,
-          "dur": 0.5,
-          "string": 1,
-          "omit": true
-        },
-        {
-          "at": 75.5,
-          "dur": 0.5,
-          "string": 2,
-          "omit": true
-        },
-        {
-          "at": 76,
-          "dur": 1,
-          "string": 6,
-          "omit": true
-        },
-        {
-          "at": 77,
-          "dur": 1,
-          "string": 4,
-          "omit": true
-        },
-        {
-          "at": 78,
-          "dur": 0.5,
-          "string": 3,
-          "omit": true
-        },
-        {
-          "at": 78.5,
-          "dur": 0.5,
-          "string": 2,
-          "omit": true
-        },
-        {
-          "at": 79,
-          "dur": 0.5,
-          "string": 1,
-          "omit": true
-        },
-        {
-          "at": 79.5,
-          "dur": 0.5,
-          "string": 2,
-          "omit": true
         }
       ],
       "techniques": [],

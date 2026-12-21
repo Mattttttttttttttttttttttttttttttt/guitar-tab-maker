@@ -1675,49 +1675,9 @@
           "at": 59
         },
         {
-          "dur": 0.5,
+          "dur": 4.5,
           "string": 4,
           "at": 59.5
-        },
-        {
-          "dur": 0.5,
-          "string": 3,
-          "at": 60
-        },
-        {
-          "dur": 0.5,
-          "string": 4,
-          "at": 60.5
-        },
-        {
-          "dur": 0.5,
-          "string": 3,
-          "at": 61
-        },
-        {
-          "dur": 0.5,
-          "string": 4,
-          "at": 61.5
-        },
-        {
-          "dur": 0.5,
-          "string": 3,
-          "at": 62
-        },
-        {
-          "dur": 0.5,
-          "string": 4,
-          "at": 62.5
-        },
-        {
-          "dur": 0.5,
-          "string": 3,
-          "at": 63
-        },
-        {
-          "dur": 0.5,
-          "string": 4,
-          "at": 63.5
         }
       ],
       "techniques": [],
@@ -7439,6 +7399,211 @@
         {
           "at": 62,
           "text": "fami-"
+        }
+      ]
+    },
+    {
+      "id": "part-swnrf8",
+      "kind": "outro",
+      "number": 1,
+      "chords": [
+        {
+          "at": 0,
+          "dur": 3,
+          "chord": "chord-am",
+          "basic": null
+        },
+        {
+          "at": 3,
+          "dur": 5,
+          "chord": "chord-c",
+          "basic": null
+        },
+        {
+          "at": 8,
+          "dur": 8,
+          "chord": "chord-fmaj7",
+          "basic": null
+        }
+      ],
+      "notes": [
+        {
+          "at": 0,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 0,
+          "dur": 1,
+          "string": 5
+        },
+        {
+          "at": 1,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 2,
+          "dur": 1,
+          "string": 1,
+          "fret": 3
+        },
+        {
+          "at": 3,
+          "dur": 5,
+          "string": 1
+        },
+        {
+          "at": 3,
+          "dur": 5,
+          "string": 5
+        },
+        {
+          "at": 8,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 8,
+          "dur": 1,
+          "string": 6
+        },
+        {
+          "at": 9,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 10,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 11,
+          "dur": 3,
+          "string": 2,
+          "fret": 3
+        },
+        {
+          "at": 14,
+          "dur": 2,
+          "string": 1
+        }
+      ],
+      "techniques": [],
+      "melody": [],
+      "lyrics": [
+        {
+          "at": 1,
+          "text": "ly line"
+        },
+        {
+          "at": 13,
+          "text": "From my"
+        },
+        {
+          "at": 14,
+          "text": "fami-"
+        }
+      ]
+    },
+    {
+      "id": "part-98ratm",
+      "kind": "outro",
+      "number": 2,
+      "chords": [
+        {
+          "at": 0,
+          "dur": 3,
+          "chord": "chord-am",
+          "basic": null
+        },
+        {
+          "at": 3,
+          "dur": 5,
+          "chord": "chord-c",
+          "basic": null
+        },
+        {
+          "at": 8,
+          "dur": 8,
+          "chord": "chord-fmaj7",
+          "basic": null
+        }
+      ],
+      "notes": [
+        {
+          "at": 0,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 0,
+          "dur": 1,
+          "string": 5
+        },
+        {
+          "at": 1,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 2,
+          "dur": 1,
+          "string": 1,
+          "fret": 3
+        },
+        {
+          "at": 3,
+          "dur": 5,
+          "string": 1
+        },
+        {
+          "at": 3,
+          "dur": 5,
+          "string": 5
+        },
+        {
+          "at": 8,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 8,
+          "dur": 1,
+          "string": 6
+        },
+        {
+          "at": 9,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 10,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 11,
+          "dur": 5,
+          "string": 2,
+          "fret": 3
+        }
+      ],
+      "techniques": [],
+      "melody": [],
+      "lyrics": [
+        {
+          "at": 1,
+          "text": "ly line"
+        },
+        {
+          "at": 14.5,
+          "text": "My"
+        },
+        {
+          "at": 15.5,
+          "text": "fa-"
         }
       ]
     }

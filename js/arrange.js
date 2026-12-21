@@ -23,12 +23,6 @@ function buildEntry(tab, part) {
   };
 }
 
-const hasLyrics = entry => entry.lyrics.some(bar => bar.length);
-const opensWithLyrics = entry => entry.lyrics[0].length > 0;
-
-/* Two parts share a repeat only if their lyric lines start together, or neither has any, so blank space never leaves a reader guessing */
-const sameLyricStart = (a, b) => opensWithLyrics(a) === opensWithLyrics(b) && (opensWithLyrics(a) || hasLyrics(a) === hasLyrics(b));
-
 function commonPrefix(a, b) {
   let n = 0;
   while (n < a.length && n < b.length && a[n] === b[n]) n++;
@@ -82,8 +76,7 @@ function foldWithin(entry, markGroup, maxRepeat) {
       if (!sameRun(entry.prints, at, at + size, size)) continue;
       first = slice(entry, at, size);
       second = slice(entry, at + size, size);
-      if (sameLyricStart(first, second)) break;
-      first = null;
+      break;
     }
     if (!first) {
       folded.push(entry.bars[at++]);
@@ -116,8 +109,7 @@ export function arrangeTab(tab, maxRepeat = Infinity) {
 
     const next = entries[i];
     const repeated = next && next.bars.length === entry.bars.length && entry.bars.length <= maxRepeat
-      && commonPrefix(entry.prints, next.prints) === entry.bars.length
-      && sameLyricStart(entry, next);
+      && commonPrefix(entry.prints, next.prints) === entry.bars.length;
     if (repeated) {
       addLyricLine(entry, next, entry.bars.length);
       i++;

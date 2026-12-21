@@ -120,10 +120,16 @@ function measureBar(bar) {
   bar.minWidth = span + padLeft + padRight;
 }
 
+const contentRows = bar => Math.max(0, ...bar.lyricLines.map((line, k) => (line.length ? k + 1 : 0)));
+
 /* The small signs mark where the words or melody repeat, so a repeat that carries neither gets none */
 function measureBars(bars) {
-  const sung = new Set(bars.filter(bar => bar.melody.length || bar.lyricLines.some(line => line.length)).map(bar => bar.repeatId));
+  const hasWords = bar => bar.lyricLines.some(line => line.length);
+  const sung = new Set(bars.filter(bar => bar.melody.length || hasWords(bar)).map(bar => bar.repeatId));
+  const worded = new Set(bars.filter(hasWords).map(bar => bar.repeatId));
   for (const bar of bars) {
+    /* A repeat keeps a line for each playthrough, empty ones included, so a playthrough without words stays visible */
+    bar.lyricRows = worded.has(bar.repeatId) ? bar.lyricLines.length : contentRows(bar);
     const shown = bar.repeatId !== undefined && sung.has(bar.repeatId);
     bar.signStart = Boolean(bar.repeatStart && shown);
     bar.signEnd = Boolean(bar.repeatEnd && shown);
@@ -250,7 +256,7 @@ const hasTopArc = bar => bar.arcs.some(a => a.string === 0 || (a.string === 1 &&
 function renderSystem(bars, isLast, width) {
   const rows = {
     melody: bars.some(b => b.melody.length > 0),
-    lyrics: Math.max(0, ...bars.flatMap(b => b.lyricLines.map((line, k) => (line.length ? k + 1 : 0)))),
+    lyrics: Math.max(0, ...bars.map(b => b.lyricRows ?? contentRows(b))),
   };
   const [first] = bars;
   const classes = ['tab-system', bars.some(hasTopArc) && 'has-top-arcs', bars.some(b => b.tuplets.length) && 'has-tuplets', bars.some(b => b.volta) && 'has-volta'];

@@ -327,7 +327,7 @@
         },
         {
           "at": 24,
-          "dur": 6,
+          "dur": 24,
           "chord": "chord-g",
           "basic": {
             "id": "basic-2mcbhy",
@@ -483,6 +483,96 @@
         },
         {
           "at": 29,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 30,
+          "dur": 1,
+          "string": 6
+        },
+        {
+          "at": 31,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 32,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 33,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 34,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 35,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 36,
+          "dur": 1,
+          "string": 6
+        },
+        {
+          "at": 37,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 38,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 39,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 40,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 41,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 42,
+          "dur": 1,
+          "string": 6
+        },
+        {
+          "at": 43,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 44,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 45,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 46,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 47,
           "dur": 1,
           "string": 4
         }
@@ -3751,14 +3841,50 @@
       ]
     },
     {
-      "id": "part-itdani",
-      "kind": "post-chorus",
+      "id": "part-zwvnbu",
+      "kind": "pre-chorus",
       "number": 2,
       "chords": [
         {
           "at": 0,
           "dur": 24,
           "chord": "chord-c",
+          "basic": {
+            "id": "basic-2mcbhy",
+            "args": []
+          }
+        },
+        {
+          "at": 24,
+          "dur": 18,
+          "chord": "chord-g",
+          "basic": {
+            "id": "basic-2mcbhy",
+            "args": []
+          }
+        },
+        {
+          "at": 42,
+          "dur": 6,
+          "chord": "chord-em",
+          "basic": {
+            "id": "basic-2mcbhy",
+            "args": []
+          }
+        },
+        {
+          "at": 48,
+          "dur": 24,
+          "chord": "chord-am",
+          "basic": {
+            "id": "basic-2mcbhy",
+            "args": []
+          }
+        },
+        {
+          "at": 72,
+          "dur": 24,
+          "chord": "chord-u88xg5",
           "basic": {
             "id": "basic-2mcbhy",
             "args": []
@@ -3885,11 +4011,424 @@
           "at": 23,
           "dur": 1,
           "string": 4
+        },
+        {
+          "at": 24,
+          "dur": 1,
+          "string": 6
+        },
+        {
+          "at": 25,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 26,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 27,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 28,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 29,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 30,
+          "dur": 1,
+          "string": 6
+        },
+        {
+          "at": 31,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 32,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 33,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 34,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 35,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 36,
+          "dur": 1,
+          "string": 6
+        },
+        {
+          "at": 37,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 38,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 39,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 40,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 41,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 42,
+          "dur": 1,
+          "string": 6
+        },
+        {
+          "at": 43,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 44,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 45,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 46,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 47,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 48,
+          "dur": 1,
+          "string": 5
+        },
+        {
+          "at": 49,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 50,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 51,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 52,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 53,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 54,
+          "dur": 1,
+          "string": 5
+        },
+        {
+          "at": 55,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 56,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 57,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 58,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 59,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 60,
+          "dur": 1,
+          "string": 5
+        },
+        {
+          "at": 61,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 62,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 63,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 64,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 65,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 66,
+          "dur": 1,
+          "string": 5
+        },
+        {
+          "at": 67,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 68,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 69,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 70,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 71,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 72,
+          "dur": 1,
+          "string": 6
+        },
+        {
+          "at": 73,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 74,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 75,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 76,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 77,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 78,
+          "dur": 1,
+          "string": 6
+        },
+        {
+          "at": 79,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 80,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 81,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 82,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 83,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 84,
+          "dur": 1,
+          "string": 6
+        },
+        {
+          "at": 85,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 86,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 87,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 88,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 89,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 90,
+          "dur": 1,
+          "string": 6
+        },
+        {
+          "at": 91,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 92,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 93,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 94,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 95,
+          "dur": 1,
+          "string": 4
         }
       ],
       "techniques": [],
       "melody": [],
-      "lyrics": []
+      "lyrics": [
+        {
+          "at": 0,
+          "text": "Ooooo"
+        },
+        {
+          "text": "if",
+          "at": 17
+        },
+        {
+          "text": "I",
+          "at": 18
+        },
+        {
+          "text": "could",
+          "at": 20
+        },
+        {
+          "text": "go",
+          "at": 21
+        },
+        {
+          "text": "baaaack",
+          "at": 24
+        },
+        {
+          "at": 41,
+          "text": "Would"
+        },
+        {
+          "at": 42,
+          "text": "I"
+        },
+        {
+          "at": 45,
+          "text": "re-"
+        },
+        {
+          "at": 48,
+          "text": "dooooo"
+        },
+        {
+          "at": 66,
+          "text": "what"
+        },
+        {
+          "at": 69,
+          "text": "we"
+        },
+        {
+          "at": 72,
+          "text": "had"
+        }
+      ]
     },
     {
       "id": "part-u5p9q7",
@@ -5722,6 +6261,655 @@
       ]
     },
     {
+      "id": "part-bxpluq",
+      "kind": "bridge",
+      "number": 2,
+      "chords": [
+        {
+          "at": 0,
+          "dur": 24,
+          "chord": "chord-c",
+          "basic": {
+            "id": "basic-2mcbhy",
+            "args": []
+          }
+        },
+        {
+          "at": 24,
+          "dur": 24,
+          "chord": "chord-g",
+          "basic": {
+            "id": "basic-2mcbhy",
+            "args": []
+          }
+        },
+        {
+          "at": 48,
+          "dur": 24,
+          "chord": "chord-am7",
+          "basic": {
+            "id": "basic-2mcbhy",
+            "args": []
+          }
+        },
+        {
+          "at": 72,
+          "dur": 24,
+          "chord": "chord-u88xg5",
+          "basic": {
+            "id": "basic-2mcbhy",
+            "args": []
+          }
+        }
+      ],
+      "notes": [
+        {
+          "at": 0,
+          "dur": 1,
+          "string": 5
+        },
+        {
+          "at": 1,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 2,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 3,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 4,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 5,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 6,
+          "dur": 1,
+          "string": 5
+        },
+        {
+          "at": 7,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 8,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 9,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 10,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 11,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 12,
+          "dur": 1,
+          "string": 5
+        },
+        {
+          "at": 13,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 14,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 15,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 16,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 17,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 18,
+          "dur": 1,
+          "string": 5
+        },
+        {
+          "at": 19,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 20,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 21,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 22,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 23,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 24,
+          "dur": 1,
+          "string": 6
+        },
+        {
+          "at": 25,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 26,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 27,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 28,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 29,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 30,
+          "dur": 1,
+          "string": 6
+        },
+        {
+          "at": 31,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 32,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 33,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 34,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 35,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 36,
+          "dur": 1,
+          "string": 6
+        },
+        {
+          "at": 37,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 38,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 39,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 40,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 41,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 42,
+          "dur": 1,
+          "string": 6
+        },
+        {
+          "at": 43,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 44,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 45,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 46,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 47,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 48,
+          "dur": 1,
+          "string": 5
+        },
+        {
+          "at": 49,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 50,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 51,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 52,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 53,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 54,
+          "dur": 1,
+          "string": 5
+        },
+        {
+          "at": 55,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 56,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 57,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 58,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 59,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 60,
+          "dur": 1,
+          "string": 5
+        },
+        {
+          "at": 61,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 62,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 63,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 64,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 65,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 66,
+          "dur": 1,
+          "string": 5
+        },
+        {
+          "at": 67,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 68,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 69,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 70,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 71,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 72,
+          "dur": 1,
+          "string": 6
+        },
+        {
+          "at": 73,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 74,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 75,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 76,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 77,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 78,
+          "dur": 1,
+          "string": 6
+        },
+        {
+          "at": 79,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 80,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 81,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 82,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 83,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 84,
+          "dur": 1,
+          "string": 6
+        },
+        {
+          "at": 85,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 86,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 87,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 88,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 89,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 90,
+          "dur": 1,
+          "string": 6
+        },
+        {
+          "at": 91,
+          "dur": 1,
+          "string": 4
+        },
+        {
+          "at": 92,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 93,
+          "dur": 1,
+          "string": 2
+        },
+        {
+          "at": 94,
+          "dur": 1,
+          "string": 3
+        },
+        {
+          "at": 95,
+          "dur": 1,
+          "string": 4
+        }
+      ],
+      "techniques": [],
+      "melody": [],
+      "lyrics": [
+        {
+          "at": 0,
+          "text": "If"
+        },
+        {
+          "at": 3,
+          "text": "I"
+        },
+        {
+          "at": 6,
+          "text": "knew"
+        },
+        {
+          "at": 9,
+          "text": "the"
+        },
+        {
+          "at": 11,
+          "text": "things"
+        },
+        {
+          "at": 14,
+          "text": "you"
+        },
+        {
+          "at": 15,
+          "text": "would"
+        },
+        {
+          "at": 18,
+          "text": "do"
+        },
+        {
+          "at": 21,
+          "text": "the"
+        },
+        {
+          "at": 23,
+          "text": "scars"
+        },
+        {
+          "at": 26,
+          "text": "you"
+        },
+        {
+          "at": 27,
+          "text": "would"
+        },
+        {
+          "at": 30,
+          "text": "leave"
+        },
+        {
+          "at": 33,
+          "text": "the"
+        },
+        {
+          "at": 35,
+          "text": "trust"
+        },
+        {
+          "at": 38,
+          "text": "I"
+        },
+        {
+          "at": 39,
+          "text": "would"
+        },
+        {
+          "at": 42,
+          "text": "lose"
+        },
+        {
+          "at": 45,
+          "text": "would"
+        },
+        {
+          "at": 47,
+          "text": "I"
+        },
+        {
+          "at": 48,
+          "text": "run"
+        },
+        {
+          "at": 51,
+          "text": "run"
+        },
+        {
+          "at": 54,
+          "text": "run"
+        },
+        {
+          "at": 57,
+          "text": "away"
+        },
+        {
+          "at": 69,
+          "text": "Would"
+        },
+        {
+          "at": 71,
+          "text": "I"
+        },
+        {
+          "at": 72,
+          "text": "run"
+        },
+        {
+          "at": 75,
+          "text": "run"
+        },
+        {
+          "at": 78,
+          "text": "run"
+        },
+        {
+          "at": 81,
+          "text": "away"
+        }
+      ]
+    },
+    {
       "id": "part-qiic3a",
       "kind": "chorus",
       "number": 3,
@@ -6474,5 +7662,6 @@
         }
       ]
     }
-  ]
+  ],
+  "bpm": 295
 }

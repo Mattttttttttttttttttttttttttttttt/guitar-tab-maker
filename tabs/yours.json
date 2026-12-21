@@ -170,6 +170,32 @@
           "dur": 8
         }
       ]
+    },
+    {
+      "id": "prog-5gsh0v",
+      "name": "outro",
+      "steps": [
+        {
+          "chord": "chord-am",
+          "dur": 8
+        },
+        {
+          "chord": "chord-d",
+          "dur": 8
+        },
+        {
+          "chord": "chord-g",
+          "dur": 4
+        },
+        {
+          "chord": "chord-g-over-fs",
+          "dur": 4
+        },
+        {
+          "chord": "chord-em",
+          "dur": 8
+        }
+      ]
     }
   ],
   "basics": [
@@ -356,7 +382,7 @@
       "id": "basic-g6wdtb",
       "name": "hS",
       "params": [],
-      "length": 4,
+      "length": 8,
       "lanes": [
         {
           "of": [
@@ -372,52 +398,16 @@
       "events": [
         {
           "at": 0,
+          "dur": 2,
+          "lane": 0,
+          "kind": "strum",
+          "from": 0,
+          "to": 0,
+          "dir": "up"
+        },
+        {
+          "at": 2,
           "dur": 1,
-          "lane": 0,
-          "kind": "strum",
-          "from": 0,
-          "to": 0,
-          "dir": "up"
-        },
-        {
-          "at": 1,
-          "dur": 0.5,
-          "lane": 0,
-          "kind": "strum",
-          "from": 0,
-          "to": 0,
-          "dir": "up"
-        },
-        {
-          "at": 1.5,
-          "dur": 0.25,
-          "lane": 0,
-          "kind": "strum",
-          "from": 0,
-          "to": 0,
-          "dir": "up"
-        },
-        {
-          "at": 1.75,
-          "dur": 0.5,
-          "lane": 0,
-          "kind": "strum",
-          "from": 0,
-          "to": 0,
-          "dir": "down"
-        },
-        {
-          "at": 2.25,
-          "dur": 0.25,
-          "lane": 0,
-          "kind": "strum",
-          "from": 0,
-          "to": 0,
-          "dir": "down"
-        },
-        {
-          "at": 2.5,
-          "dur": 0.5,
           "lane": 0,
           "kind": "strum",
           "from": 0,
@@ -435,7 +425,25 @@
         },
         {
           "at": 3.5,
-          "dur": 0.25,
+          "dur": 1,
+          "lane": 0,
+          "kind": "strum",
+          "from": 0,
+          "to": 0,
+          "dir": "down"
+        },
+        {
+          "at": 4.5,
+          "dur": 0.5,
+          "lane": 0,
+          "kind": "strum",
+          "from": 0,
+          "to": 0,
+          "dir": "down"
+        },
+        {
+          "at": 5,
+          "dur": 1,
           "lane": 0,
           "kind": "strum",
           "from": 0,
@@ -443,123 +451,31 @@
           "dir": "up"
         },
         {
-          "at": 3.75,
-          "dur": 0.25,
-          "lane": 0,
-          "kind": "strum",
-          "from": 0,
-          "to": 0,
-          "dir": "down"
-        }
-      ]
-    },
-    {
-      "id": "basic-tkewf7",
-      "name": "sS",
-      "params": [],
-      "length": 4,
-      "lanes": [
-        {
-          "of": [
-            {
-              "range": [
-                "R",
-                1
-              ]
-            }
-          ]
-        }
-      ],
-      "events": [
-        {
-          "at": 0,
+          "at": 6,
           "dur": 1,
           "lane": 0,
           "kind": "strum",
           "from": 0,
           "to": 0,
-          "dir": "up",
-          "soft": true
+          "dir": "up"
         },
         {
-          "at": 1,
+          "at": 7,
           "dur": 0.5,
           "lane": 0,
           "kind": "strum",
           "from": 0,
           "to": 0,
-          "dir": "up",
-          "soft": true
+          "dir": "up"
         },
         {
-          "at": 1.5,
-          "dur": 0.25,
-          "lane": 0,
-          "kind": "strum",
-          "from": 0,
-          "to": 0,
-          "dir": "up",
-          "soft": true
-        },
-        {
-          "at": 1.75,
+          "at": 7.5,
           "dur": 0.5,
           "lane": 0,
           "kind": "strum",
           "from": 0,
           "to": 0,
-          "dir": "down",
-          "soft": true
-        },
-        {
-          "at": 2.25,
-          "dur": 0.25,
-          "lane": 0,
-          "kind": "strum",
-          "from": 0,
-          "to": 0,
-          "dir": "down",
-          "soft": true
-        },
-        {
-          "at": 2.5,
-          "dur": 0.5,
-          "lane": 0,
-          "kind": "strum",
-          "from": 0,
-          "to": 0,
-          "dir": "up",
-          "soft": true
-        },
-        {
-          "at": 3,
-          "dur": 0.5,
-          "lane": 0,
-          "kind": "strum",
-          "from": 0,
-          "to": 0,
-          "dir": "up",
-          "soft": true
-        },
-        {
-          "at": 3.5,
-          "dur": 0.25,
-          "lane": 0,
-          "kind": "strum",
-          "from": 0,
-          "to": 0,
-          "dir": "up",
-          "soft": true
-        },
-        {
-          "at": 3.75,
-          "dur": 0.25,
-          "lane": 0,
-          "kind": "strum",
-          "from": 0,
-          "to": 0,
-          "dir": "down",
-          "soft": true
+          "dir": "down"
         }
       ]
     }
@@ -4937,7 +4853,8 @@
           "basic": {
             "id": "basic-g6wdtb",
             "args": []
-          }
+          },
+          "phase": 0
         },
         {
           "at": 8,
@@ -4946,7 +4863,8 @@
           "basic": {
             "id": "basic-g6wdtb",
             "args": []
-          }
+          },
+          "phase": 0
         },
         {
           "at": 16,
@@ -4955,7 +4873,8 @@
           "basic": {
             "id": "basic-g6wdtb",
             "args": []
-          }
+          },
+          "phase": 0
         },
         {
           "at": 20,
@@ -4964,7 +4883,8 @@
           "basic": {
             "id": "basic-g6wdtb",
             "args": []
-          }
+          },
+          "phase": 4
         },
         {
           "at": 24,
@@ -4973,7 +4893,8 @@
           "basic": {
             "id": "basic-g6wdtb",
             "args": []
-          }
+          },
+          "phase": 0
         },
         {
           "at": 32,
@@ -4982,7 +4903,8 @@
           "basic": {
             "id": "basic-g6wdtb",
             "args": []
-          }
+          },
+          "phase": 0
         },
         {
           "at": 40,
@@ -4991,7 +4913,8 @@
           "basic": {
             "id": "basic-g6wdtb",
             "args": []
-          }
+          },
+          "phase": 0
         },
         {
           "at": 48,
@@ -5000,7 +4923,8 @@
           "basic": {
             "id": "basic-g6wdtb",
             "args": []
-          }
+          },
+          "phase": 0
         },
         {
           "at": 52,
@@ -5009,7 +4933,8 @@
           "basic": {
             "id": "basic-g6wdtb",
             "args": []
-          }
+          },
+          "phase": 4
         },
         {
           "at": 56,
@@ -5018,7 +4943,8 @@
           "basic": {
             "id": "basic-g6wdtb",
             "args": []
-          }
+          },
+          "phase": 0
         },
         {
           "at": 64,
@@ -5036,42 +4962,14 @@
       "notes": [
         {
           "at": 0,
+          "dur": 2,
+          "strum": "up",
+          "from": 5,
+          "to": 1
+        },
+        {
+          "at": 2,
           "dur": 1,
-          "strum": "up",
-          "from": 5,
-          "to": 1
-        },
-        {
-          "at": 1,
-          "dur": 0.5,
-          "strum": "up",
-          "from": 5,
-          "to": 1
-        },
-        {
-          "at": 1.5,
-          "dur": 0.25,
-          "strum": "up",
-          "from": 5,
-          "to": 1
-        },
-        {
-          "at": 1.75,
-          "dur": 0.5,
-          "strum": "down",
-          "from": 1,
-          "to": 5
-        },
-        {
-          "at": 2.25,
-          "dur": 0.25,
-          "strum": "down",
-          "from": 1,
-          "to": 5
-        },
-        {
-          "at": 2.5,
-          "dur": 0.5,
           "strum": "up",
           "from": 5,
           "to": 1
@@ -5085,56 +4983,28 @@
         },
         {
           "at": 3.5,
-          "dur": 0.25,
-          "strum": "up",
-          "from": 5,
-          "to": 1
-        },
-        {
-          "at": 3.75,
-          "dur": 0.25,
+          "dur": 1,
           "strum": "down",
           "from": 1,
           "to": 5
         },
         {
-          "at": 4,
+          "at": 4.5,
+          "dur": 0.5,
+          "strum": "down",
+          "from": 1,
+          "to": 5
+        },
+        {
+          "at": 5,
           "dur": 1,
           "strum": "up",
           "from": 5,
           "to": 1
         },
         {
-          "at": 5,
-          "dur": 0.5,
-          "strum": "up",
-          "from": 5,
-          "to": 1
-        },
-        {
-          "at": 5.5,
-          "dur": 0.25,
-          "strum": "up",
-          "from": 5,
-          "to": 1
-        },
-        {
-          "at": 5.75,
-          "dur": 0.5,
-          "strum": "down",
-          "from": 1,
-          "to": 5
-        },
-        {
-          "at": 6.25,
-          "dur": 0.25,
-          "strum": "down",
-          "from": 1,
-          "to": 5
-        },
-        {
-          "at": 6.5,
-          "dur": 0.5,
+          "at": 6,
+          "dur": 1,
           "strum": "up",
           "from": 5,
           "to": 1
@@ -5148,56 +5018,21 @@
         },
         {
           "at": 7.5,
-          "dur": 0.25,
-          "strum": "up",
-          "from": 5,
-          "to": 1
-        },
-        {
-          "at": 7.75,
-          "dur": 0.25,
+          "dur": 0.5,
           "strum": "down",
           "from": 1,
           "to": 5
         },
         {
           "at": 8,
+          "dur": 2,
+          "strum": "up",
+          "from": 4,
+          "to": 1
+        },
+        {
+          "at": 10,
           "dur": 1,
-          "strum": "up",
-          "from": 4,
-          "to": 1
-        },
-        {
-          "at": 9,
-          "dur": 0.5,
-          "strum": "up",
-          "from": 4,
-          "to": 1
-        },
-        {
-          "at": 9.5,
-          "dur": 0.25,
-          "strum": "up",
-          "from": 4,
-          "to": 1
-        },
-        {
-          "at": 9.75,
-          "dur": 0.5,
-          "strum": "down",
-          "from": 1,
-          "to": 4
-        },
-        {
-          "at": 10.25,
-          "dur": 0.25,
-          "strum": "down",
-          "from": 1,
-          "to": 4
-        },
-        {
-          "at": 10.5,
-          "dur": 0.5,
           "strum": "up",
           "from": 4,
           "to": 1
@@ -5211,56 +5046,28 @@
         },
         {
           "at": 11.5,
-          "dur": 0.25,
-          "strum": "up",
-          "from": 4,
-          "to": 1
-        },
-        {
-          "at": 11.75,
-          "dur": 0.25,
+          "dur": 1,
           "strum": "down",
           "from": 1,
           "to": 4
         },
         {
-          "at": 12,
+          "at": 12.5,
+          "dur": 0.5,
+          "strum": "down",
+          "from": 1,
+          "to": 4
+        },
+        {
+          "at": 13,
           "dur": 1,
           "strum": "up",
           "from": 4,
           "to": 1
         },
         {
-          "at": 13,
-          "dur": 0.5,
-          "strum": "up",
-          "from": 4,
-          "to": 1
-        },
-        {
-          "at": 13.5,
-          "dur": 0.25,
-          "strum": "up",
-          "from": 4,
-          "to": 1
-        },
-        {
-          "at": 13.75,
-          "dur": 0.5,
-          "strum": "down",
-          "from": 1,
-          "to": 4
-        },
-        {
-          "at": 14.25,
-          "dur": 0.25,
-          "strum": "down",
-          "from": 1,
-          "to": 4
-        },
-        {
-          "at": 14.5,
-          "dur": 0.5,
+          "at": 14,
+          "dur": 1,
           "strum": "up",
           "from": 4,
           "to": 1
@@ -5274,46 +5081,19 @@
         },
         {
           "at": 15.5,
-          "dur": 0.25,
-          "strum": "up",
-          "from": 4,
-          "to": 1
-        },
-        {
-          "at": 15.75,
-          "dur": 0.25,
+          "dur": 0.5,
           "strum": "down",
           "from": 1,
           "to": 4
         },
         {
           "at": 16,
+          "dur": 2,
+          "strum": "up"
+        },
+        {
+          "at": 18,
           "dur": 1,
-          "strum": "up"
-        },
-        {
-          "at": 17,
-          "dur": 0.5,
-          "strum": "up"
-        },
-        {
-          "at": 17.5,
-          "dur": 0.25,
-          "strum": "up"
-        },
-        {
-          "at": 17.75,
-          "dur": 0.5,
-          "strum": "down"
-        },
-        {
-          "at": 18.25,
-          "dur": 0.25,
-          "strum": "down"
-        },
-        {
-          "at": 18.5,
-          "dur": 0.5,
           "strum": "up"
         },
         {
@@ -5323,42 +5103,22 @@
         },
         {
           "at": 19.5,
-          "dur": 0.25,
-          "strum": "up"
-        },
-        {
-          "at": 19.75,
-          "dur": 0.25,
+          "dur": 1,
           "strum": "down"
         },
         {
-          "at": 20,
+          "at": 20.5,
+          "dur": 0.5,
+          "strum": "down"
+        },
+        {
+          "at": 21,
           "dur": 1,
           "strum": "up"
         },
         {
-          "at": 21,
-          "dur": 0.5,
-          "strum": "up"
-        },
-        {
-          "at": 21.5,
-          "dur": 0.25,
-          "strum": "up"
-        },
-        {
-          "at": 21.75,
-          "dur": 0.5,
-          "strum": "down"
-        },
-        {
-          "at": 22.25,
-          "dur": 0.25,
-          "strum": "down"
-        },
-        {
-          "at": 22.5,
-          "dur": 0.5,
+          "at": 22,
+          "dur": 1,
           "strum": "up"
         },
         {
@@ -5368,42 +5128,17 @@
         },
         {
           "at": 23.5,
-          "dur": 0.25,
-          "strum": "up"
-        },
-        {
-          "at": 23.75,
-          "dur": 0.25,
+          "dur": 0.5,
           "strum": "down"
         },
         {
           "at": 24,
+          "dur": 2,
+          "strum": "up"
+        },
+        {
+          "at": 26,
           "dur": 1,
-          "strum": "up"
-        },
-        {
-          "at": 25,
-          "dur": 0.5,
-          "strum": "up"
-        },
-        {
-          "at": 25.5,
-          "dur": 0.25,
-          "strum": "up"
-        },
-        {
-          "at": 25.75,
-          "dur": 0.5,
-          "strum": "down"
-        },
-        {
-          "at": 26.25,
-          "dur": 0.25,
-          "strum": "down"
-        },
-        {
-          "at": 26.5,
-          "dur": 0.5,
           "strum": "up"
         },
         {
@@ -5413,42 +5148,22 @@
         },
         {
           "at": 27.5,
-          "dur": 0.25,
-          "strum": "up"
-        },
-        {
-          "at": 27.75,
-          "dur": 0.25,
+          "dur": 1,
           "strum": "down"
         },
         {
-          "at": 28,
+          "at": 28.5,
+          "dur": 0.5,
+          "strum": "down"
+        },
+        {
+          "at": 29,
           "dur": 1,
           "strum": "up"
         },
         {
-          "at": 29,
-          "dur": 0.5,
-          "strum": "up"
-        },
-        {
-          "at": 29.5,
-          "dur": 0.25,
-          "strum": "up"
-        },
-        {
-          "at": 29.75,
-          "dur": 0.5,
-          "strum": "down"
-        },
-        {
-          "at": 30.25,
-          "dur": 0.25,
-          "strum": "down"
-        },
-        {
-          "at": 30.5,
-          "dur": 0.5,
+          "at": 30,
+          "dur": 1,
           "strum": "up"
         },
         {
@@ -5458,52 +5173,19 @@
         },
         {
           "at": 31.5,
-          "dur": 0.25,
-          "strum": "up"
-        },
-        {
-          "at": 31.75,
-          "dur": 0.25,
+          "dur": 0.5,
           "strum": "down"
         },
         {
           "at": 32,
+          "dur": 2,
+          "strum": "up",
+          "from": 5,
+          "to": 1
+        },
+        {
+          "at": 34,
           "dur": 1,
-          "strum": "up",
-          "from": 5,
-          "to": 1
-        },
-        {
-          "at": 33,
-          "dur": 0.5,
-          "strum": "up",
-          "from": 5,
-          "to": 1
-        },
-        {
-          "at": 33.5,
-          "dur": 0.25,
-          "strum": "up",
-          "from": 5,
-          "to": 1
-        },
-        {
-          "at": 33.75,
-          "dur": 0.5,
-          "strum": "down",
-          "from": 1,
-          "to": 5
-        },
-        {
-          "at": 34.25,
-          "dur": 0.25,
-          "strum": "down",
-          "from": 1,
-          "to": 5
-        },
-        {
-          "at": 34.5,
-          "dur": 0.5,
           "strum": "up",
           "from": 5,
           "to": 1
@@ -5517,56 +5199,28 @@
         },
         {
           "at": 35.5,
-          "dur": 0.25,
-          "strum": "up",
-          "from": 5,
-          "to": 1
-        },
-        {
-          "at": 35.75,
-          "dur": 0.25,
+          "dur": 1,
           "strum": "down",
           "from": 1,
           "to": 5
         },
         {
-          "at": 36,
+          "at": 36.5,
+          "dur": 0.5,
+          "strum": "down",
+          "from": 1,
+          "to": 5
+        },
+        {
+          "at": 37,
           "dur": 1,
           "strum": "up",
           "from": 5,
           "to": 1
         },
         {
-          "at": 37,
-          "dur": 0.5,
-          "strum": "up",
-          "from": 5,
-          "to": 1
-        },
-        {
-          "at": 37.5,
-          "dur": 0.25,
-          "strum": "up",
-          "from": 5,
-          "to": 1
-        },
-        {
-          "at": 37.75,
-          "dur": 0.5,
-          "strum": "down",
-          "from": 1,
-          "to": 5
-        },
-        {
-          "at": 38.25,
-          "dur": 0.25,
-          "strum": "down",
-          "from": 1,
-          "to": 5
-        },
-        {
-          "at": 38.5,
-          "dur": 0.5,
+          "at": 38,
+          "dur": 1,
           "strum": "up",
           "from": 5,
           "to": 1
@@ -5580,56 +5234,21 @@
         },
         {
           "at": 39.5,
-          "dur": 0.25,
-          "strum": "up",
-          "from": 5,
-          "to": 1
-        },
-        {
-          "at": 39.75,
-          "dur": 0.25,
+          "dur": 0.5,
           "strum": "down",
           "from": 1,
           "to": 5
         },
         {
           "at": 40,
+          "dur": 2,
+          "strum": "up",
+          "from": 4,
+          "to": 1
+        },
+        {
+          "at": 42,
           "dur": 1,
-          "strum": "up",
-          "from": 4,
-          "to": 1
-        },
-        {
-          "at": 41,
-          "dur": 0.5,
-          "strum": "up",
-          "from": 4,
-          "to": 1
-        },
-        {
-          "at": 41.5,
-          "dur": 0.25,
-          "strum": "up",
-          "from": 4,
-          "to": 1
-        },
-        {
-          "at": 41.75,
-          "dur": 0.5,
-          "strum": "down",
-          "from": 1,
-          "to": 4
-        },
-        {
-          "at": 42.25,
-          "dur": 0.25,
-          "strum": "down",
-          "from": 1,
-          "to": 4
-        },
-        {
-          "at": 42.5,
-          "dur": 0.5,
           "strum": "up",
           "from": 4,
           "to": 1
@@ -5643,56 +5262,28 @@
         },
         {
           "at": 43.5,
-          "dur": 0.25,
-          "strum": "up",
-          "from": 4,
-          "to": 1
-        },
-        {
-          "at": 43.75,
-          "dur": 0.25,
+          "dur": 1,
           "strum": "down",
           "from": 1,
           "to": 4
         },
         {
-          "at": 44,
+          "at": 44.5,
+          "dur": 0.5,
+          "strum": "down",
+          "from": 1,
+          "to": 4
+        },
+        {
+          "at": 45,
           "dur": 1,
           "strum": "up",
           "from": 4,
           "to": 1
         },
         {
-          "at": 45,
-          "dur": 0.5,
-          "strum": "up",
-          "from": 4,
-          "to": 1
-        },
-        {
-          "at": 45.5,
-          "dur": 0.25,
-          "strum": "up",
-          "from": 4,
-          "to": 1
-        },
-        {
-          "at": 45.75,
-          "dur": 0.5,
-          "strum": "down",
-          "from": 1,
-          "to": 4
-        },
-        {
-          "at": 46.25,
-          "dur": 0.25,
-          "strum": "down",
-          "from": 1,
-          "to": 4
-        },
-        {
-          "at": 46.5,
-          "dur": 0.5,
+          "at": 46,
+          "dur": 1,
           "strum": "up",
           "from": 4,
           "to": 1
@@ -5706,46 +5297,19 @@
         },
         {
           "at": 47.5,
-          "dur": 0.25,
-          "strum": "up",
-          "from": 4,
-          "to": 1
-        },
-        {
-          "at": 47.75,
-          "dur": 0.25,
+          "dur": 0.5,
           "strum": "down",
           "from": 1,
           "to": 4
         },
         {
           "at": 48,
+          "dur": 2,
+          "strum": "up"
+        },
+        {
+          "at": 50,
           "dur": 1,
-          "strum": "up"
-        },
-        {
-          "at": 49,
-          "dur": 0.5,
-          "strum": "up"
-        },
-        {
-          "at": 49.5,
-          "dur": 0.25,
-          "strum": "up"
-        },
-        {
-          "at": 49.75,
-          "dur": 0.5,
-          "strum": "down"
-        },
-        {
-          "at": 50.25,
-          "dur": 0.25,
-          "strum": "down"
-        },
-        {
-          "at": 50.5,
-          "dur": 0.5,
           "strum": "up"
         },
         {
@@ -5755,42 +5319,22 @@
         },
         {
           "at": 51.5,
-          "dur": 0.25,
-          "strum": "up"
-        },
-        {
-          "at": 51.75,
-          "dur": 0.25,
+          "dur": 1,
           "strum": "down"
         },
         {
-          "at": 52,
+          "at": 52.5,
+          "dur": 0.5,
+          "strum": "down"
+        },
+        {
+          "at": 53,
           "dur": 1,
           "strum": "up"
         },
         {
-          "at": 53,
-          "dur": 0.5,
-          "strum": "up"
-        },
-        {
-          "at": 53.5,
-          "dur": 0.25,
-          "strum": "up"
-        },
-        {
-          "at": 53.75,
-          "dur": 0.5,
-          "strum": "down"
-        },
-        {
-          "at": 54.25,
-          "dur": 0.25,
-          "strum": "down"
-        },
-        {
-          "at": 54.5,
-          "dur": 0.5,
+          "at": 54,
+          "dur": 1,
           "strum": "up"
         },
         {
@@ -5800,42 +5344,17 @@
         },
         {
           "at": 55.5,
-          "dur": 0.25,
-          "strum": "up"
-        },
-        {
-          "at": 55.75,
-          "dur": 0.25,
+          "dur": 0.5,
           "strum": "down"
         },
         {
           "at": 56,
+          "dur": 2,
+          "strum": "up"
+        },
+        {
+          "at": 58,
           "dur": 1,
-          "strum": "up"
-        },
-        {
-          "at": 57,
-          "dur": 0.5,
-          "strum": "up"
-        },
-        {
-          "at": 57.5,
-          "dur": 0.25,
-          "strum": "up"
-        },
-        {
-          "at": 57.75,
-          "dur": 0.5,
-          "strum": "down"
-        },
-        {
-          "at": 58.25,
-          "dur": 0.25,
-          "strum": "down"
-        },
-        {
-          "at": 58.5,
-          "dur": 0.5,
           "strum": "up"
         },
         {
@@ -5845,42 +5364,22 @@
         },
         {
           "at": 59.5,
-          "dur": 0.25,
-          "strum": "up"
-        },
-        {
-          "at": 59.75,
-          "dur": 0.25,
+          "dur": 1,
           "strum": "down"
         },
         {
-          "at": 60,
+          "at": 60.5,
+          "dur": 0.5,
+          "strum": "down"
+        },
+        {
+          "at": 61,
           "dur": 1,
           "strum": "up"
         },
         {
-          "at": 61,
-          "dur": 0.5,
-          "strum": "up"
-        },
-        {
-          "at": 61.5,
-          "dur": 0.25,
-          "strum": "up"
-        },
-        {
-          "at": 61.75,
-          "dur": 0.5,
-          "strum": "down"
-        },
-        {
-          "at": 62.25,
-          "dur": 0.25,
-          "strum": "down"
-        },
-        {
-          "at": 62.5,
-          "dur": 0.5,
+          "at": 62,
+          "dur": 1,
           "strum": "up"
         },
         {
@@ -5890,12 +5389,7 @@
         },
         {
           "at": 63.5,
-          "dur": 0.25,
-          "strum": "up"
-        },
-        {
-          "at": 63.75,
-          "dur": 0.25,
+          "dur": 0.5,
           "strum": "down"
         },
         {

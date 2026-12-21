@@ -84,7 +84,6 @@ kbd { font-family: var(--font-mono); font-size: 0.8rem; padding: 2px 6px; backgr
   display: flex; align-items: center; gap: 8px;
   padding: 12px 0;
   background: var(--bg);
-  border-bottom: 1px solid var(--border);
 }
 .ed-status { margin-left: 8px; font-size: 0.8rem; color: var(--text-muted); }
 .details { padding: 4px 0 8px; display: flex; flex-direction: column; gap: 18px; }

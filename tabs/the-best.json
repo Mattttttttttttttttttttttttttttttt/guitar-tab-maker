@@ -2577,14 +2577,8 @@
         {
           "at": 4,
           "dur": 1,
-          "string": 5,
-          "omit": true
-        },
-        {
-          "at": 4,
-          "dur": 1,
           "strum": "up",
-          "from": 4,
+          "from": 5,
           "to": 1,
           "soft": true
         },
