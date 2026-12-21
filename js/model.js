@@ -25,17 +25,10 @@ export function uid(prefix) {
 
 /* ── Defaults ── */
 
-const DEFAULT_CHORDS = [
-  { id: 'chord-c', name: 'C', frets: [0, 1, 0, 2, 3, null], root: 5 },
-  { id: 'chord-g', name: 'G', frets: [3, 0, 0, 0, 2, 3], root: 6 },
-  { id: 'chord-am', name: 'Am', frets: [0, 1, 2, 2, 0, null], root: 5 },
-  { id: 'chord-f', name: 'F', frets: [1, 1, 2, 3, 3, 1], root: 6 },
-];
-
 export const defaultBasics = () => clone(BASIC_CATALOG).sort(compareNames);
 
 export function defaultLibrary() {
-  return { v: 1, chords: clone(DEFAULT_CHORDS).sort(compareChords), progressions: [], basics: defaultBasics() };
+  return { v: 1, chords: [], progressions: [], basics: [] };
 }
 
 export function emptyTab(library) {
